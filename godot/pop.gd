@@ -19,7 +19,8 @@ var _fase := 0.0
 var _toestand := "staan"
 var _klok := 0.0
 var _duur := 2.0
-var _doel := 0.0
+var _doel := Vector2.ZERO
+var plein: Node                   # het dorp: weet waar de voorwerpen staan (pad_vrij, ligt_vrij)
 var _snelheid := 14.0
 var _richting := 1.0              # 1: kijkt zoals het vel (rig.kijkt), -1: gespiegeld
 var _draai := 1.0
@@ -108,13 +109,14 @@ func _process(delta: float) -> void:
 	var s := absf(scale.y)
 	match _toestand:
 		"lopen":
-			var dx := _doel - position.x
-			var stap := signf(dx) * minf(_snelheid * delta, absf(dx))
-			position.x += stap
+			var naar := _doel - position
+			var stap := minf(_snelheid * delta, naar.length())
+			if naar.length() > 0.001:
+				position += naar.normalized() * stap
 			# Fase volgt de afgelegde weg: een hele cyclus is twee stappen, dus de voeten glijden niet.
 			var paslengte := 4.0 * _beenlengte * s * sin(deg_to_rad(_anim.get("been_hoek", 22.0)))
-			_fase += absf(stap) / maxf(paslengte, 0.1) * TAU
-			if absf(dx) < 0.5:
+			_fase += stap / maxf(paslengte, 0.1) * TAU
+			if naar.length() < 0.5:
 				_toestand = "staan"
 				_klok = 0.0
 				_duur = randf_range(14.0, 24.0) if _regie else randf_range(4.0, 12.0)
@@ -145,7 +147,18 @@ func _process(delta: float) -> void:
 
 func loop_naar(x: float) -> void:
 	_regie = true
-	_ga_naar(clampf(x, 30.0, 1250.0), randf_range(17.0, 24.0))
+	x = clampf(x, 30.0, 1250.0)
+	# Een plek bij x waar de rechte weg erheen vrij is: eerst op dezelfde hoogte, dan steeds verder ervoor of erachter.
+	for dy in [0.0, 12.0, -12.0, 24.0, -24.0, 40.0, -40.0, 60.0, -60.0, 85.0, -85.0]:
+		var p := Vector2(x, clampf(position.y + dy, VLOER + 30.0, 712.0))
+		if _vrij(p):
+			_ga_naar(p, randf_range(17.0, 24.0))
+			return
+	_regie = false                                  # geen vrije weg: dan blijft hij waar hij is
+
+
+func _vrij(p: Vector2) -> bool:
+	return plein == null or (plein.ligt_vrij(p) and plein.pad_vrij(position, p))
 
 
 func doe(actie: String, duur: float = 5.0) -> void:
@@ -154,8 +167,13 @@ func doe(actie: String, duur: float = 5.0) -> void:
 
 
 func ga_naar_huis() -> void:
-	_weg = true
-	_ga_naar(-60.0 if position.x < 640.0 else 1340.0, randf_range(16.0, 20.0))
+	var rand := -60.0 if position.x < 640.0 else 1340.0
+	for dy in [0.0, 15.0, -15.0, 30.0, -30.0, 50.0, -50.0, 80.0, -80.0]:
+		var p := Vector2(rand, clampf(position.y + dy, VLOER + 30.0, 712.0))
+		if plein == null or plein.pad_vrij(position, p):
+			_weg = true
+			_ga_naar(p, randf_range(16.0, 20.0))
+			return
 
 
 func is_bezig() -> bool:
@@ -167,10 +185,10 @@ func kruin() -> Vector2:
 	return position + Vector2(0, -POPHOOGTE * absf(scale.y) - 4.0)
 
 
-func _ga_naar(x: float, snelheid: float) -> void:
-	_doel = x
+func _ga_naar(doel: Vector2, snelheid: float) -> void:
+	_doel = doel
 	_snelheid = snelheid
-	var nieuw := 1.0 if _doel > position.x else -1.0
+	var nieuw := 1.0 if _doel.x > position.x else -1.0
 	if _rig.get("kijkt", "rechts") == "links":
 		nieuw = -nieuw
 	_klok = 0.0
@@ -182,17 +200,15 @@ func _ga_naar(x: float, snelheid: float) -> void:
 
 
 func _kies_doel() -> void:
-	_doel = clampf(position.x + randf_range(-260.0, 260.0), 40.0, 1240.0)
-	_snelheid = randf_range(11.0, 17.0)
-	var nieuw := 1.0 if _doel > position.x else -1.0
-	if _rig.get("kijkt", "rechts") == "links":
-		nieuw = -nieuw
+	# Een willekeurig doel in de buurt, waar de rechte weg erheen langs alle voorwerpen gaat.
+	for poging in 25:
+		var p := Vector2(clampf(position.x + randf_range(-260.0, 260.0), 40.0, 1240.0),
+			clampf(position.y + randf_range(-45.0, 45.0), VLOER + 30.0, 712.0))
+		if _vrij(p):
+			_ga_naar(p, randf_range(11.0, 17.0))
+			return
 	_klok = 0.0
-	if nieuw != _richting:
-		_richting = nieuw
-		_toestand = "draaien"
-	else:
-		_toestand = "lopen"
+	_duur = randf_range(2.0, 5.0)                    # even geen vrije weg: straks opnieuw proberen
 
 
 func _beweeg() -> void:

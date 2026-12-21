@@ -16,6 +16,7 @@ var _plus := CanvasItemMaterial.new()
 var beeld_map := ""                 # map van dit dorp; leeg = godot/beeld/
 var _personage_schaal := 1.0
 var slee: Node2D                    # de arrenslee (als die er is)
+var hindernissen: Array[Rect2] = [] # grondvlakken van de voorwerpen op het plein
 var _ramen: Array = []              # [ColorRect, aan]: een donkere laag over elk raam; doorzichtig = licht aan
 var _ramen_klok := 0.0
 const Pop := preload("res://pop.gd")
@@ -139,6 +140,12 @@ func _ready() -> void:
 	for v in opzet.get("voorgrond", []):
 		var s := Sprite2D.new()
 		s.texture = laad_textuur(map + v["bestand"])
+		if s.texture:
+			# Grondvlak: het stuk sneeuw waar het voorwerp op staat; daar loopt en rijdt niemand doorheen.
+			var hoog := float(v["voet"] - v["pos"][1])
+			var diep := clampf(hoog * 0.3, 12.0, 45.0)
+			hindernissen.append(Rect2(float(v["pos"][0]) + 6.0, float(v["voet"]) - diep,
+				s.texture.get_width() - 12.0, diep + 6.0))
 		s.centered = false
 		s.position = Vector2(v["pos"][0], v["voet"])
 		s.offset = Vector2(0, v["pos"][1] - v["voet"])
@@ -150,6 +157,7 @@ func _ready() -> void:
 		slee = preload("res://slee.gd").new()
 		slee.map = hoofdmap + "skelet/_slee/"
 		slee.schaal = _personage_schaal
+		slee.plein = self
 		plein.add_child(slee)
 
 	# De regisseur: speelt het draaiboek af met de poppen, op plekken die in dit dorp staan.
@@ -229,11 +237,15 @@ func _maak_personages(map: String, cfg: Dictionary, plein: Node2D) -> Dictionary
 		if soort.has("skelet"):
 			p = Pop.new()
 			p.map = soort["skelet"]
+			p.plein = self
 			p.hoogte = [40.0 * _personage_schaal, 62.0 * _personage_schaal]
 		else:
 			p = Loper.new()
 			p.poses = soort["poses"]
-		p.position = Vector2(randf_range(40.0, 1240.0), randf_range(VLOER + 35.0, 710.0))
+		for poging in 40:                                       # een beginplek buiten de grondvlakken
+			p.position = Vector2(randf_range(40.0, 1240.0), randf_range(VLOER + 35.0, 710.0))
+			if ligt_vrij(p.position):
+				break
 		plein.add_child(p)
 		if soort.has("skelet") and not poppen.has(soort["naam"]):
 			p.rol = soort["naam"]
@@ -375,3 +387,100 @@ func iemand_thuis() -> void:
 	var uit := _ramen.filter(func(r): return not r[1])
 	if not uit.is_empty():
 		uit.pick_random()[1] = true
+
+
+# --- grondvlakken: waar niemand doorheen loopt of rijdt ---------------------------------------------------
+
+func ligt_vrij(p: Vector2, marge := 8.0) -> bool:
+	for r in hindernissen:
+		if r.grow(marge).has_point(p):
+			return false
+	return true
+
+
+## Is de rechte weg van a naar b vrij? (in stapjes van 4 pixels langs de grondvlakken)
+func pad_vrij(a: Vector2, b: Vector2, marge := 8.0) -> bool:
+	var n := maxi(1, int(a.distance_to(b) / 4.0))
+	for i in range(1, n + 1):
+		if not ligt_vrij(a.lerp(b, float(i) / n), marge):
+			return false
+	return true
+
+
+## Een rijbaan (y) die over de hele breedte vrij is, voor de arrenslee; -1 als die er niet is.
+func vrije_baan(boven: float, onder: float) -> float:
+	var vrij: Array = []
+	for y in range(int(VLOER + 90.0), 706, 3):
+		var ok := true
+		for r in hindernissen:
+			if y > r.position.y - onder and y < r.end.y + boven:
+				ok = false
+				break
+		if ok:
+			vrij.append(float(y))
+	return vrij.pick_random() if not vrij.is_empty() else -1.0
+
+
+## Een route voor de arrenslee van links naar rechts: per kolom van 16 pixels een y, die om de grondvlakken
+## heen buigt met zo min mogelijk slingeren (dynamisch programmeren over een raster). Index 0 = x -320.
+func rijroute() -> PackedFloat32Array:
+	const STAP := 16.0
+	const DY := 4.0
+	var kolommen := int((1600.0 + 320.0) / STAP) + 1
+	var ys: Array[float] = []
+	var y := VLOER + 80.0
+	while y <= 705.0:
+		ys.append(y)
+		y += DY
+	var n := ys.size()
+	# kosten[k][j]: hoe erg het is om in kolom k op hoogte ys[j] te rijden (de slee is ±80 px lang)
+	var bezet := []
+	for k in kolommen:
+		var x := -320.0 + k * STAP
+		var rij := PackedFloat32Array()
+		rij.resize(n)
+		for j in n:
+			var c := 0.0
+			for r in hindernissen:
+				if x > r.position.x - 80.0 and x < r.end.x + 80.0 and ys[j] > r.position.y - 6.0 and ys[j] < r.end.y + 10.0:
+					c += 1000.0
+			rij[j] = c
+		bezet.append(rij)
+	var kosten: PackedFloat32Array = bezet[0].duplicate()
+	var terug := []
+	for k in range(1, kolommen):
+		var nieuw := PackedFloat32Array()
+		nieuw.resize(n)
+		var van := PackedInt32Array()
+		van.resize(n)
+		for j in n:
+			var beste := INF
+			var bj := j
+			for d in range(-2, 3):                      # per kolom hooguit 8 pixels omhoog of omlaag
+				var i := j + d
+				if i < 0 or i >= n:
+					continue
+				var c: float = kosten[i] + absf(d) * 2.0
+				if c < beste:
+					beste = c
+					bj = i
+			nieuw[j] = beste + bezet[k][j]
+			van[j] = bj
+		kosten = nieuw
+		terug.append(van)
+	# de goedkoopste eindhoogte, en (bij gelijke kosten) een willekeurige
+	var minimum := INF
+	for j in n:
+		minimum = minf(minimum, kosten[j])
+	var kandidaten := []
+	for j in n:
+		if kosten[j] <= minimum + 6.0:
+			kandidaten.append(j)
+	var j: int = kandidaten.pick_random()
+	var route := PackedFloat32Array()
+	route.resize(kolommen)
+	for k in range(kolommen - 1, -1, -1):
+		route[k] = ys[j]
+		if k > 0:
+			j = terug[k - 1][j]
+	return route

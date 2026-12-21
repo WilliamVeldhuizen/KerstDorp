@@ -6,6 +6,7 @@ const VLOER := 440.0
 
 var map := ""
 var schaal := 1.0                   # personagegrootte van dit dorp
+var plein: Node                     # het dorp: zoekt een vrije rijbaan
 var _rig: Dictionary
 var _lijf: Node2D
 var _benen: Array = []              # [Node2D, fase]
@@ -14,6 +15,7 @@ var _rijdt := false
 var _richting := 1.0
 var _snelheid := 42.0
 var _wacht := 0.0
+var _route := PackedFloat32Array()   # y per 16 pixels, vanaf x = -320
 
 
 func _ready() -> void:
@@ -55,9 +57,11 @@ func _textuur(bestand: String) -> Texture2D:
 func rijd() -> void:
 	if _rijdt:
 		return
+	# Een route die om alle voorwerpen heen buigt.
+	_route = plein.rijroute() if plein else PackedFloat32Array()
 	_rijdt = true
 	_richting = 1.0 if randf() < 0.5 else -1.0
-	position.y = randf_range(VLOER + 90.0, 700.0)
+	position.y = _route_y(-260.0 if _richting > 0.0 else 1540.0) if not _route.is_empty() else randf_range(VLOER + 90.0, 700.0)
 	var s := _maat()
 	position.x = -260.0 * s if _richting > 0.0 else 1280.0 + 260.0 * s
 	visible = true
@@ -82,6 +86,8 @@ func _process(delta: float) -> void:
 	scale = Vector2(_richting * s, s)
 	var stap := _snelheid * delta
 	position.x += _richting * stap
+	if not _route.is_empty():
+		position.y = _route_y(position.x)
 	# Fase volgt de afgelegde weg, zoals bij de personages: de hoeven glijden niet.
 	var been_lengte := 90.0 * s
 	_fase += stap / maxf(4.0 * been_lengte * sin(deg_to_rad(float(_rig["animatie"]["been_hoek"]))), 0.1) * TAU
@@ -95,3 +101,9 @@ func _process(delta: float) -> void:
 		var geluid := get_tree().get_first_node_in_group("geluid")
 		if geluid:
 			geluid.belletjes(false)
+
+
+func _route_y(x: float) -> float:
+	var f := clampf((x + 320.0) / 16.0, 0.0, _route.size() - 1.001)
+	var k := int(f)
+	return lerpf(_route[k], _route[mini(k + 1, _route.size() - 1)], f - k)
