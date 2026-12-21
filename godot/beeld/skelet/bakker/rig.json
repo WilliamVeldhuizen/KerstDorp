@@ -1,0 +1,75 @@
+{
+ "kijkt": "rechts",
+ "delen": {
+  "hoofd": {
+   "bestand": "hoofd.png",
+   "anker": [
+    31.5,
+    57.0
+   ]
+  },
+  "romp": {
+   "bestand": "romp.png",
+   "anker": [
+    21.0,
+    4.0
+   ]
+  },
+  "arm_voor": {
+   "bestand": "arm_voor.png",
+   "anker": [
+    12.0,
+    3.0
+   ]
+  },
+  "arm_achter": {
+   "bestand": "arm_achter.png",
+   "anker": [
+    6.5,
+    4.0
+   ]
+  },
+  "been_voor": {
+   "bestand": "been_voor.png",
+   "anker": [
+    12.5,
+    4.0
+   ]
+  },
+  "been_achter": {
+   "bestand": "been_achter.png",
+   "anker": [
+    12.5,
+    4.0
+   ]
+  }
+ },
+ "gewrichten": {
+  "hals": [
+   21.0,
+   4.0
+  ],
+  "schouder_voor": [
+   28.7,
+   12.0
+  ],
+  "schouder_achter": [
+   23.3,
+   12.0
+  ],
+  "heup_voor": [
+   33.9,
+   58.0
+  ],
+  "heup_achter": [
+   27.1,
+   58.0
+  ]
+ },
+ "animatie": {
+  "been_hoek": 22,
+  "arm_hoek": 16,
+  "arm_voor_hoek": 16,
+  "deinen": 2.0
+ }
+}

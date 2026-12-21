@@ -7,7 +7,9 @@ extends Node2D
 ##   godot --path godot -- --balk 600:60         zonder kalibratie: de kozijnbalk zwart houden
 ##   godot --path godot -- --zonder-kalibratie   kalibratie.json negeren
 ##   godot --path godot -- --foto uitvoer/x.png  na 2 seconden een schermafdruk opslaan en stoppen
-## Escape sluit af, F12 bewaart een schermafdruk in uitvoer/.
+##   godot --path godot -- --dorp 5              met het vijfde dorp beginnen (1 = het gekozen dorp)
+## Escape sluit af, F12 bewaart een schermafdruk in uitvoer/, spatie springt naar het volgende dorp
+## (godot/beeld/dorpen/, klaargezet met: python beelden.py alle-dorpen).
 
 const W := 1280
 const H := 720
@@ -18,6 +20,12 @@ var _args := {}
 var _wortel := ""
 var _foto := ""
 var _klok := 0.0
+var _inhoud: SubViewport
+var _dorp: Node
+var _dorpen: Array[String] = []     # "" = het gekozen dorp in godot/beeld/, daarna godot/beeld/dorpen/*
+var _nr := 0
+var _naam: Label
+var _naam_klok := 0.0
 
 
 func _ready() -> void:
@@ -30,7 +38,14 @@ func _ready() -> void:
 	inhoud.size = Vector2i(W, H)
 	inhoud.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(inhoud)
-	inhoud.add_child(Dorp.new())
+	_inhoud = inhoud
+	_dorpen = [""]
+	var dorpen_map := ProjectSettings.globalize_path("res://beeld/dorpen/")
+	var mappen := DirAccess.get_directories_at(dorpen_map)
+	mappen.sort()
+	for m in mappen:
+		_dorpen.append(dorpen_map + m + "/")
+	_laad_dorp(int(_args.get("dorp", 1)) - 1)
 
 	var beeld := TextureRect.new()
 	beeld.texture = inhoud.get_texture()
@@ -50,9 +65,33 @@ func _ready() -> void:
 		add_child(balk)
 	_foto = str(_args.get("foto", ""))
 
+	_naam = Label.new()
+	_naam.position = Vector2(20, 14)
+	_naam.add_theme_font_size_override("font_size", 22)
+	_naam.add_theme_color_override("font_outline_color", Color.BLACK)
+	_naam.add_theme_constant_override("outline_size", 6)
+	_naam.modulate.a = 0.0
+	add_child(_naam)
+
+
+func _laad_dorp(nr: int) -> void:
+	_nr = posmod(nr, _dorpen.size())
+	if _dorp:
+		_dorp.queue_free()
+	_dorp = Dorp.new()
+	_dorp.beeld_map = _dorpen[_nr]
+	_inhoud.add_child(_dorp)
+	if _naam:
+		var naam := "gekozen dorp" if _dorpen[_nr] == "" else _dorpen[_nr].trim_suffix("/").get_file().replace("_", " ")
+		_naam.text = "%d/%d  %s" % [_nr + 1, _dorpen.size(), naam]
+		_naam_klok = 3.0
+
 
 func _process(delta: float) -> void:
 	_klok += delta
+	if _naam_klok > 0.0:
+		_naam_klok -= delta
+		_naam.modulate.a = clampf(_naam_klok, 0.0, 1.0)
 	if _foto != "" and _klok > 2.0:
 		_bewaar(_foto if _foto.is_absolute_path() else _wortel.path_join(_foto))
 		get_tree().quit()
@@ -62,6 +101,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
 		if event.keycode == KEY_ESCAPE:
 			get_tree().quit()
+		elif event.keycode == KEY_SPACE:
+			_laad_dorp(_nr + 1)
+		elif event.keycode == KEY_BACKSPACE:
+			_laad_dorp(_nr - 1)
 		elif event.keycode == KEY_F12:
 			_bewaar(_wortel.path_join("uitvoer/godot_%s.png" % Time.get_time_string_from_system().replace(":", "")))
 

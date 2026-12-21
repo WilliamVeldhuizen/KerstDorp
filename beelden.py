@@ -293,10 +293,10 @@ def zonder_rand(beeld: np.ndarray, max_deel=0.15) -> np.ndarray:
     return beeld[min(boven + marge, h - 1):max(onder - marge, 1), min(links + marge, w - 1):max(rechts - marge, 1)]
 
 
-def vind_voorgrond(beeld: np.ndarray) -> list[dict]:
+def vind_voorgrond(beeld: np.ndarray, doel: Path = BEELD) -> list[dict]:
     """Rechtopstaande dingen op het plein (kraam, boom, lantaarn, ...) als losse plaatjes, zodat personages er
     achterlangs kunnen lopen. Platte dingen (vijver, lichtplassen, voetsporen) blijven in de vloer."""
-    map_ = BEELD / "voorgrond"
+    map_ = doel / "voorgrond"
     if map_.exists():
         shutil.rmtree(map_)
     map_.mkdir(parents=True)
@@ -324,44 +324,69 @@ def vind_voorgrond(beeld: np.ndarray) -> list[dict]:
         masker = masker | cv2.bitwise_not(vul)
         masker = cv2.GaussianBlur(cv2.dilate(masker, np.ones((3, 3), np.uint8)), (3, 3), 0)
         naam = f"voorgrond/object_{len(uit) + 1}.png"
-        cv2.imwrite(str(BEELD / naam), np.dstack([vloer[y0:y1, x0:x1], masker]))
+        cv2.imwrite(str(doel / naam), np.dstack([vloer[y0:y1, x0:x1], masker]))
         uit.append({"bestand": naam, "pos": [int(x0), int(VLOER + y0)], "voet": int(VLOER + y + h)})
     return uit
 
 
-def kies(a):
-    bron = Path(a.bestand)
+def bereid(bron: Path, doel: Path) -> dict:
+    """Een geschilderd dorp klaarzetten voor Godot in `doel`: lagen, ramen, lichtjes en voorwerpen."""
+    doel.mkdir(parents=True, exist_ok=True)
     beeld = cv2.resize(zonder_rand(cv2.imread(str(bron))), (W, H), interpolation=cv2.INTER_AREA)
-    if not VECTOR.exists():                       # het vectordorp één keer bewaren
-        VECTOR.mkdir(parents=True)
-        for naam in ("achterwand.png", "vloer.png", "opzet.json"):
-            shutil.copy2(BEELD / naam, VECTOR / naam)
-    cv2.imwrite(str(BEELD / "achterwand.png"), beeld[:VLOER])
-    cv2.imwrite(str(BEELD / "vloer.png"), beeld[VLOER:])
-    cv2.imwrite(str(BEELD / "dorp.png"), beeld)   # stijlvoorbeeld voor de personages
+    cv2.imwrite(str(doel / "achterwand.png"), beeld[:VLOER])
+    cv2.imwrite(str(doel / "vloer.png"), beeld[VLOER:])
+    cv2.imwrite(str(doel / "dorp.png"), beeld)
     meta_pad = bron.with_suffix(".json")
     meta = json.loads(meta_pad.read_text(encoding="utf-8")) if meta_pad.exists() else {"bouwtekening": True}
-
     opzet = json.loads((VECTOR / "opzet.json").read_text(encoding="utf-8"))
+    opzet.pop("personages", None)
     ramen, lichten = vind_lichten(beeld)
     if not meta.get("bouwtekening"):
         # Vrije compositie: geen vectormolen of -boomlampjes, wel de lichtjes uit het schilderij zelf.
         for sleutel_ in ("molen", "lantaarns", "boomlampjes"):
             opzet.pop(sleutel_, None)
         opzet["lichten"] = lichten
+    elif "molen" in opzet:
+        oud = json.loads((BEELD / "opzet.json").read_text(encoding="utf-8")) if (BEELD / "opzet.json").exists() else {}
+        if "molen" in oud:
+            opzet["molen"]["as"] = oud["molen"]["as"]       # met de hand bijgestelde draaias bewaren
+        if (BEELD / "wieken_geschilderd.png").exists():
+            opzet["molen"]["bestand"] = "../" * len(doel.relative_to(BEELD).parts) + "wieken_geschilderd.png"
     opzet["ramen"] = ramen
-    if "molen" in opzet and (BEELD / "wieken_geschilderd.png").exists():
-        opzet["molen"]["bestand"] = "wieken_geschilderd.png"
-    opzet["voorgrond"] = vind_voorgrond(beeld)
+    opzet["voorgrond"] = vind_voorgrond(beeld, doel)
     opzet["bron"] = bron.name
+    opzet["thema"] = meta.get("thema", "hollands")
+    return opzet
+
+
+def kies(a):
+    bron = Path(a.bestand)
+    if not VECTOR.exists():                       # het vectordorp één keer bewaren
+        VECTOR.mkdir(parents=True)
+        for naam in ("achterwand.png", "vloer.png", "opzet.json"):
+            shutil.copy2(BEELD / naam, VECTOR / naam)
     oud = json.loads((BEELD / "opzet.json").read_text(encoding="utf-8")) if (BEELD / "opzet.json").exists() else {}
+    opzet = bereid(bron, BEELD)
     if "personages" in oud:
         opzet["personages"] = oud["personages"]
-    if "molen" in opzet and "molen" in oud and meta.get("bouwtekening"):
-        opzet["molen"]["as"] = oud["molen"]["as"]           # met de hand bijgestelde draaias bewaren
     (BEELD / "opzet.json").write_text(json.dumps(opzet, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"{bron.name} ({meta.get('thema', 'hollands')}) staat nu in godot/beeld/: {len(ramen)} ramen, "
-          f"{len(lichten)} lichtpunten, {len(opzet['voorgrond'])} voorwerpen gevonden. Start de show opnieuw: godot --path godot -- --venster")
+    print(f"{bron.name} ({opzet['thema']}) staat nu in godot/beeld/: {len(opzet['ramen'])} ramen, "
+          f"{len(opzet['voorgrond'])} voorwerpen. Start de show opnieuw: godot --path godot -- --venster")
+
+
+def alle_dorpen(a):
+    """Elk gemaakt dorp in godot/beeld/dorpen/<nr>_<thema>/, om in de show met spatie langs te lopen."""
+    doelmap = BEELD / "dorpen"
+    if doelmap.exists():
+        shutil.rmtree(doelmap)
+    paden = sorted(p for p in UIT.glob("*.png") if p.name not in ("referentie.png", "galerij.png", "sjabloon.png"))
+    for i, p in enumerate(paden):
+        meta = json.loads(p.with_suffix(".json").read_text(encoding="utf-8")) if p.with_suffix(".json").exists() else {}
+        doel = doelmap / f"{i + 1:02d}_{meta.get('thema', 'hollands')}"
+        opzet = bereid(p, doel)
+        (doel / "opzet.json").write_text(json.dumps(opzet, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"  {doel.name}: {len(opzet['voorgrond'])} voorwerpen")
+    print(f"{len(paden)} dorpen klaar in godot/beeld/dorpen/. In de show: spatie = volgend dorp.")
 
 
 def terug(a):
@@ -414,6 +439,47 @@ def knip_wieken(diameter: int = 300):
     print("Geschilderde wieken staan in godot/beeld/wieken_geschilderd.png.")
 
 
+# --- onderdelen voor skeletanimatie -------------------------------------------------------------------------
+
+ONDERDELEN = ["hoofd", "romp", "arm_voor", "arm_achter", "bovenbeen_voor", "onderbeen_voor", "bovenbeen_achter",
+              "onderbeen_achter"]
+
+ONDERDELEN_VEL = """Cut-out animation parts sheet for a 2D side-view walking animation, painted in exactly the same hand-painted
+vintage Christmas card style as the reference image. The character: {wie}, seen exactly from the SIDE, facing LEFT.
+
+Draw the body as SEPARATE parts, like a paper puppet that will be put together with pins, all at the SAME scale as if
+assembled, each part complete (also the parts that would normally be hidden behind the body), in ONE horizontal row,
+left to right in EXACTLY this order, with wide empty space between the parts so that no part touches another:
+1. the head (with hat or hair, side view, facing left, including the neck);
+2. the torso (shoulders to hips, with the clothing, WITHOUT arms, WITHOUT legs, WITHOUT head);
+3. the front arm, hanging straight down (upper arm, lower arm and hand in one piece, with sleeve);
+4. the back arm, hanging straight down, slightly darker;
+5. the front upper leg (thigh), straight, vertical;
+6. the front lower leg with the shoe, straight, vertical, shoe pointing left;
+7. the back upper leg (thigh), straight, vertical, slightly darker;
+8. the back lower leg with the shoe, straight, vertical, shoe pointing left, slightly darker.
+Every part is vertical and upright. Background: one plain, flat, pure magenta colour (#FF00FF) everywhere,
+no shadows, no ground. No text, no numbers, no labels, no lines connecting the parts."""
+
+
+def onderdelen(a):
+    sl = sleutel()
+    stijl = BEELD / "dorp.png"
+    if not stijl.exists():
+        raise SystemExit("Kies eerst een geschilderd dorp: dat is het stijlvoorbeeld.")
+    w = a.wie
+    voorbeeld = FIGUREN / f"{w}_1.png"
+    refs = [stijl] + ([voorbeeld] if voorbeeld.exists() else [])
+    omschrijving = PERSONAGES.get(w, w) + (" (the second reference image shows this exact character)" if voorbeeld.exists() else "")
+    VELLEN.mkdir(parents=True, exist_ok=True)
+    for poging in range(a.aantal):
+        print(f"onderdelen {w} ({poging + 1}/{a.aantal}) met {a.model}...")
+        for data in vraag(a.model, ONDERDELEN_VEL.format(wie=omschrijving), refs, sl, "21:9")[:1]:
+            pad = VELLEN / f"skelet_{w}_{poging + 1}.png"
+            pad.write_bytes(data)
+            print("  opgeslagen:", pad.relative_to(ROOT), "->", len(knip_vel(cv2.imread(str(pad)), min_deel=.02)), "delen gevonden")
+
+
 # --- personages ----------------------------------------------------------------------------------------
 
 def personages(a):
@@ -434,7 +500,7 @@ def personages(a):
     knip(a)
 
 
-def knip_vel(vel: np.ndarray) -> list[np.ndarray]:
+def knip_vel(vel: np.ndarray, min_deel: float = .25) -> list[np.ndarray]:
     """Magenta weg, losse figuren uitknippen (van links naar rechts) als BGRA."""
     b, g, r = [vel[..., i].astype(np.int16) for i in range(3)]
     magenta = (r > 150) & (b > 150) & (g < 110) & (np.abs(r - b) < 90)
@@ -445,7 +511,7 @@ def knip_vel(vel: np.ndarray) -> list[np.ndarray]:
     figuren = []
     for i in sorted(range(1, n), key=lambda i: stats[i, cv2.CC_STAT_LEFT]):
         x, y, w, h, opp = stats[i]
-        if opp < grootste * .25:
+        if opp < grootste * min_deel:
             continue
         stuk = (labels[y:y + h, x:x + w] == i).astype(np.uint8) * 255
         stuk = cv2.erode(stuk, np.ones((2, 2), np.uint8))
@@ -518,11 +584,17 @@ def main():
     k.add_argument("bestand")
     k.set_defaults(f=kies)
     sub.add_parser("terug", help="terug naar het vectordorp").set_defaults(f=terug)
+    sub.add_parser("alle-dorpen", help="alle dorpen klaarzetten om in de show met spatie te wisselen").set_defaults(f=alle_dorpen)
     pe = sub.add_parser("personages", help="personagevellen laten schilderen en uitknippen")
     pe.add_argument("--wie", default="", help=f"komma's; bekend: {', '.join(PERSONAGES)}; of een eigen omschrijving")
     pe.add_argument("--model", default=STANDAARD_MODEL)
     pe.set_defaults(f=personages)
     sub.add_parser("knip", help="vellen opnieuw uitknippen").set_defaults(f=knip)
+    od = sub.add_parser("onderdelen", help="losse lichaamsdelen voor skeletanimatie laten schilderen")
+    od.add_argument("--wie", default="bakker")
+    od.add_argument("--aantal", type=int, default=2)
+    od.add_argument("--model", default=STANDAARD_MODEL)
+    od.set_defaults(f=onderdelen)
     wi = sub.add_parser("wieken", help="geschilderde molenwieken laten maken")
     wi.add_argument("--model", default=STANDAARD_MODEL)
     wi.set_defaults(f=wieken)

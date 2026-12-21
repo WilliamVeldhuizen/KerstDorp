@@ -13,60 +13,69 @@ var _lampjes: Array = []     # [Sprite2D, fase, kleur, positie]
 var _lichten: Array = []    # [Sprite2D, fase, sterkte]: lichtpunten gevonden in een geschilderd dorp
 var _punten: Punten
 var _plus := CanvasItemMaterial.new()
+var beeld_map := ""                 # map van dit dorp; leeg = godot/beeld/
+const Pop := preload("res://pop.gd")
 const VLOER := 440
 
 
 class Loper extends Sprite2D:
-	## Een personage dat over het plein slentert: lopen, stilstaan, af en toe zwaaien.
-	var poses: Array = []          # [staand, lopen1, lopen2, zwaaien]
-	var snelheid := 22.0
-	var hoogte := [34.0, 54.0]
+	## Een personage zonder skelet: rustig slenteren, lang stilstaan, vloeiend omdraaien.
+	var poses: Array = []          # [staand, lopen1, lopen2, zwaaien]; het vel loopt naar links
+	var hoogte := [40.0, 62.0]
 	var _doel := 0.0
 	var _toestand := "staan"
 	var _klok := 0.0
 	var _duur := 0.0
-	var _basis_y := 0.0
+	var _snelheid := 12.0
+	var _richting := 1.0           # 1: kijkt naar links zoals het vel, -1: gespiegeld
+	var _draai := 1.0
 
 	func _ready() -> void:
 		centered = false
-		_basis_y = position.y
-		_kies_doel()
-
-	func _kies_doel() -> void:
-		_doel = randf_range(30.0, 1250.0)
-		_basis_y = clampf(_basis_y + randf_range(-25.0, 25.0), VLOER + 30.0, 712.0)
-		_toestand = "lopen"
-		snelheid = randf_range(16.0, 30.0)
+		_duur = randf_range(1.0, 8.0)
+		_zet(0)
 
 	func _zet(nr: int) -> void:
 		var t: Texture2D = poses[min(nr, poses.size() - 1)]
 		texture = t
-		var s := lerpf(hoogte[0], hoogte[1], (_basis_y - VLOER) / (720.0 - VLOER)) / float(poses[0].get_height())
-		scale = Vector2(s, s)
+		var s := lerpf(hoogte[0], hoogte[1], clampf((position.y - VLOER) / (720.0 - VLOER), 0.0, 1.0)) / float(poses[0].get_height())
+		scale = Vector2(_draai * s, s)
 		offset = Vector2(-t.get_width() / 2.0, -t.get_height())
 
 	func _process(delta: float) -> void:
 		_klok += delta
-		if _toestand == "lopen":
-			var stap := signf(_doel - position.x) * snelheid * delta
-			position.x += stap
-			flip_h = stap > 0.0             # het vel loopt naar links
-			position.y = _basis_y - absf(sin(_klok * 9.0)) * 1.2
-			_zet(1 + int(_klok * 4.5) % 2)
-			if absf(_doel - position.x) < 2.0:
-				_toestand = "zwaaien" if randf() < 0.3 and poses.size() >= 4 else "staan"
-				_duur = randf_range(2.0, 6.0)
-				_klok = 0.0
-				flip_h = false
-		else:
-			position.y = _basis_y
-			if _toestand == "zwaaien":
-				_zet(3 if int(_klok * 2.5) % 2 == 0 else 0)
-			else:
+		match _toestand:
+			"lopen":
+				var dx := _doel - position.x
+				position.x += signf(dx) * minf(_snelheid * delta, absf(dx))
+				_zet(1 + int(_klok * 2.6) % 2)
+				if absf(dx) < 0.5:
+					_toestand = "zwaaien" if randf() < 0.15 and poses.size() >= 4 else "staan"
+					_klok = 0.0
+					_duur = randf_range(6.0, 15.0) if _toestand == "staan" else 2.5
+			"draaien":
+				_draai = move_toward(_draai, _richting, delta / 0.35 * 2.0)
 				_zet(0)
-			if _klok > _duur:
-				_klok = 0.0
-				_kies_doel()
+				if _draai == _richting:
+					_toestand = "lopen"
+			"zwaaien":
+				_zet(3 if int(_klok * 2.0) % 2 == 0 else 0)
+				if _klok > _duur:
+					_toestand = "staan"
+					_klok = 0.0
+					_duur = randf_range(3.0, 8.0)
+			_:
+				_zet(0)
+				if _klok > _duur:
+					_doel = clampf(position.x + randf_range(-220.0, 220.0), 40.0, 1240.0)
+					_snelheid = randf_range(9.0, 14.0)
+					_klok = 0.0
+					var nieuw := 1.0 if _doel < position.x else -1.0
+					if nieuw != _richting:
+						_richting = nieuw
+						_toestand = "draaien"
+					else:
+						_toestand = "lopen"
 
 
 class Punten extends Node2D:
@@ -82,7 +91,8 @@ class Punten extends Node2D:
 
 func _ready() -> void:
 	_plus.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	var map := ProjectSettings.globalize_path("res://beeld/")
+	var hoofdmap := ProjectSettings.globalize_path("res://beeld/")
+	var map := beeld_map if beeld_map != "" else hoofdmap
 	var opzet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(map + "opzet.json"))
 
 	for laag in opzet.get("lagen", []):
@@ -126,7 +136,8 @@ func _ready() -> void:
 		s.position = Vector2(v["pos"][0], v["voet"])
 		s.offset = Vector2(0, v["pos"][1] - v["voet"])
 		plein.add_child(s)
-	_maak_personages(map, opzet.get("personages", {}), plein)
+	var hoofd_opzet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(hoofdmap + "opzet.json"))
+	_maak_personages(hoofdmap, hoofd_opzet.get("personages", {}), plein)
 
 	maak_sneeuw(220, 1.0, 2.2, 22.0, 45.0, Color(0.92, 0.94, 1.0))   # voorgrond: groot en snel
 	maak_sneeuw(260, 0.6, 1.2, 12.0, 25.0, Color(0.75, 0.79, 0.88))  # achtergrond: klein en traag
@@ -149,24 +160,34 @@ func _process(delta: float) -> void:
 
 
 func _maak_personages(map: String, cfg: Dictionary, plein: Node2D) -> void:
-	var figuren: Dictionary = cfg.get("figuren", {})
+	## Personages met een skelet (beeld/skelet/<naam>/rig.json) worden poppen, de rest lopers.
 	var soorten: Array = []
+	var figuren: Dictionary = cfg.get("figuren", {})
 	for naam in figuren:
+		if FileAccess.file_exists(map + "skelet/%s/rig.json" % naam):
+			soorten.append({"skelet": map + "skelet/%s/" % naam})
+			continue
 		var poses: Array = []
 		for i in range(1, int(figuren[naam]) + 1):
 			var t := laad_textuur(map + "personages/%s_%d.png" % [naam, i])
 			if t:
 				poses.append(t)
 		if poses.size() >= 3:
-			soorten.append(poses)
+			soorten.append({"poses": poses})
 	if soorten.is_empty():
 		return
-	for i in int(cfg.get("aantal", 14)):
-		var l := Loper.new()
-		l.poses = soorten[i % soorten.size()]
-		l.hoogte = cfg.get("hoogte", [34, 54])
-		l.position = Vector2(randf_range(40.0, 1240.0), randf_range(VLOER + 30.0, 710.0))
-		plein.add_child(l)
+	soorten.sort_custom(func(a, b): return a.has("skelet") and not b.has("skelet"))   # poppen eerst
+	for i in int(cfg.get("aantal", 9)):
+		var soort: Dictionary = soorten[i % soorten.size()]
+		var p: Node2D
+		if soort.has("skelet"):
+			p = Pop.new()
+			p.map = soort["skelet"]
+		else:
+			p = Loper.new()
+			p.poses = soort["poses"]
+		p.position = Vector2(randf_range(40.0, 1240.0), randf_range(VLOER + 35.0, 710.0))
+		plein.add_child(p)
 
 
 static func laad_textuur(pad: String) -> Texture2D:
