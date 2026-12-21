@@ -32,6 +32,7 @@ Alles draait op de laptop: de show in Godot 4, de rest in Python.
 | `skelet.py` | Van een onderdelenvel een pop met scharnieren (`maak <naam>`), en `maak_slee` voor de arrenslee. |
 | `geluid_maken.py` | Maakt de geluiden zelf (publiek-domein kerstklassiekers als draaiorgel/speeldoos, kerkklok, wind, belletjes) in `godot/geluid/` (niet in git). |
 | `show.py` | Oude testversie in pygame; levert het vectordorp als bouwtekening. |
+| `godot3d/` | De 3D-proefversie (Forward+): `straat.gd` (straat, licht, kerk, molen, boom, lantaarns, sneeuwval, arrenslee, schilderfilter; `--demo`, `--camera 1-3`, `--geen-filter`, `--foto`), `huis.gd` (gevels in code: trap, hals, klok, tuit, lijst), `figuur.gd` (dorpelingen uit glTF met animaties), `shaders/`, `modellen/` (CC0 van Quaternius, zie `LICENTIE.md`; geladen met `GLTFDocument`). |
 | `bridge.py`, `kalibratie.py` | Beamervenster plus webcam achter een lokale HTTP-API, en de kalibratie (wit/zwart, Gray-code, vlakken met RANSAC). Getest met de nepcamera, nog niet met echte hardware. |
 | `regisseur.py` | Roept `claude -p` aan (Sonnet, zonder MCP) met wereldtoestand en huidig dorp (`huidig_dorp.json`, geschreven door de show) en schrijft `draaiboek.json`. `--loop [seconden]`. |
 | `scene.json` | Alle instellingen: welk deel van het dorp op welk vlak komt (`projectie.inhoud`), camera, personages, tijdschema, muziek. |

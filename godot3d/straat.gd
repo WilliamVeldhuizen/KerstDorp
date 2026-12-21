@@ -5,10 +5,12 @@ extends Node3D
 ##   godot --path godot3d -- --venster              in een venster van 1280x720
 ##   godot --path godot3d -- --foto uitvoer/3d.png  schermafdruk(ken), met --reeks N --elke S
 ##   godot --path godot3d -- --geen-filter          zonder het geschilderde filter
+##   godot --path godot3d -- --demo                 alles 3x zo snel
 ##   godot --path godot3d -- --camera 2             ander standpunt (1 plein, 2 laag, 3 hoog)
 ## Toetsen: Escape stopt, F12 bewaart een schermafdruk, 1-3 wisselt het standpunt, F schakelt het filter.
 
 const Huis := preload("res://huis.gd")
+const Figuur := preload("res://figuur.gd")
 const MAAN := Vector3(0.3, 0.36, -0.88)   # richting van de maan (lucht en maanlicht)
 const W := 1280
 const H := 720
@@ -28,6 +30,8 @@ var _camera: Camera3D
 var _filter: CanvasLayer
 var _ramen: Array = []       # {mesh, licht (OmniLight3D of null), aan, doel}
 var _wieken: Node3D
+var _slee: Node3D
+var _paard_speler: AnimationPlayer
 var _rng := RandomNumberGenerator.new()
 
 
@@ -35,6 +39,7 @@ func _ready() -> void:
 	_rng.seed = 2026
 	_wortel = ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
 	_args = _lees_args()
+	Engine.set_meta("tempo", float(_args.get("tempo", 3.0 if _args.has("demo") else 1.0)))
 	_zet_venster()
 	_maak_omgeving()
 	_maak_grond()
@@ -42,8 +47,12 @@ func _ready() -> void:
 	_maak_kerk(Vector3(-6.0, 0, -14.0))
 	_maak_molen(Vector3(15.0, 0, -5.0))
 	_maak_boom(Vector3(-7.5, 0, 10.0))
+	Figuur.hindernissen = [[Vector2(-7.5, 10.0), 2.7], [Vector2(15.0, -5.0), 7.0]]
 	for p in [Vector3(-13.0, 0, 4.2), Vector3(-3.5, 0, 4.2), Vector3(5.5, 0, 4.4)]:
 		_maak_lantaarn(p)
+		Figuur.hindernissen.append([Vector2(p.x, p.z), 0.3])
+	_maak_figuren()
+	_maak_slee()
 	_maak_sneeuwval()
 	_camera = Camera3D.new()
 	add_child(_camera)
@@ -67,6 +76,7 @@ func _process(delta: float) -> void:
 		(r["mesh"] as MeshInstance3D).set_instance_shader_parameter("aan", aan)
 		if r["licht"]:
 			(r["licht"] as OmniLight3D).light_energy = aan * float(r["sterkte"])
+	_rijd(delta * float(Engine.get_meta("tempo", 1.0)))
 	if _foto != "":
 		var reeks := int(_args.get("reeks", 1))
 		var elke := float(_args.get("elke", 2.0))
@@ -399,6 +409,108 @@ func _sparlaag(straal: float, hoogte: float, takken: int, draai: float) -> Array
 	return st.commit()
 
 
+# --- dorpelingen en arrenslee -------------------------------------------------------------------
+
+func _model(naam: String) -> String:
+	return ProjectSettings.globalize_path("res://modellen/%s.glb" % naam)
+
+
+func _maak_figuren() -> void:
+	var jassen := [Color(0.5, 0.08, 0.07), Color(0.1, 0.2, 0.4), Color(0.15, 0.3, 0.18), Color(0.35, 0.22, 0.12), Color(0.55, 0.45, 0.3)]
+	var lijst := [
+		["vrouw", 1.68], ["man", 1.8], ["figuur", 1.75], ["vrouw", 1.62], ["man", 1.75],
+		["figuur", 1.15], ["vrouw", 1.7], ["figuur", 1.8],
+	]
+	var i := 0
+	for d: Array in lijst:
+		var f := Figuur.new()
+		f.position = Vector3(_rng.randf_range(-16, 10), 0, _rng.randf_range(2.0, 12.0))
+		add_child(f)
+		var jas: Color = jassen[i % jassen.size()]
+		var kleren := {
+			"Shirt": jas, "UnderShirt": jas.darkened(0.3), "Pants": Color(0.12, 0.12, 0.15),
+			"Orange": jas, "Grey": Color(0.2, 0.2, 0.24), "Brown": jas.darkened(0.4),
+			"Texture": jas.lightened(0.35),
+		}
+		var hoogte: float = d[1]
+		if not f.maak(_model(d[0]), hoogte, kleren, 7 + i):
+			f.queue_free()
+		f.snelheid = _rng.randf_range(0.8, 1.25) * hoogte / 1.75
+		f.stap = 1.35 * hoogte / 1.75
+		i += 1
+
+
+## De arrenslee rijdt over de straat van links naar rechts, voor de huizen langs.
+func _maak_slee() -> void:
+	_slee = Node3D.new()
+	_slee.position = Vector3(-14.0, 0, 7.2)
+	add_child(_slee)
+	var rood := Huis._mat(Color(0.55, 0.06, 0.05), 4)
+	var goud := Huis._mat(Color(0.85, 0.65, 0.25), 4)
+	var hout := Huis._mat(Color(0.2, 0.12, 0.07), 3)
+	Huis._blok(_slee, Vector3(2.2, 0.55, 1.3), Vector3(0, 0.75, 0), rood)
+	Huis._blok(_slee, Vector3(0.25, 1.0, 1.3), Vector3(-1.0, 1.2, 0), rood)
+	Huis._blok(_slee, Vector3(0.6, 0.12, 1.2), Vector3(-0.55, 1.08, 0), hout)
+	Huis._blok(_slee, Vector3(2.25, 0.07, 1.36), Vector3(0, 1.04, 0), goud)
+	for z in [-0.6, 0.6]:
+		Huis._blok(_slee, Vector3(2.6, 0.07, 0.08), Vector3(0.1, 0.22, z), goud)
+		var punt := Huis._blok(_slee, Vector3(0.6, 0.07, 0.08), Vector3(1.5, 0.42, z), goud)
+		punt.rotation.z = 0.8
+		for x in [-0.7, 0.6]:
+			Huis._blok(_slee, Vector3(0.06, 0.3, 0.06), Vector3(x, 0.38, z), goud)
+		Huis._blok(_slee, Vector3(2.2, 0.06, 0.06), Vector3(2.1, 0.95, z * 0.75), hout)  # disselboom
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.7, 0.35)
+	lamp.light_energy = 1.2
+	lamp.omni_range = 4.0
+	lamp.position = Vector3(1.1, 1.5, 0.75)
+	_slee.add_child(lamp)
+	var lampje := Huis._blok(_slee, Vector3(0.16, 0.22, 0.16), Vector3(1.1, 1.3, 0.72), StandardMaterial3D.new())
+	var lm := lampje.material_override as StandardMaterial3D
+	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lm.albedo_color = Color(3.0, 2.0, 0.9)
+	lampje.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# voerman op de bank
+	var man := Figuur.laad_model(_model("man"))
+	if man:
+		var k := Figuur._omvang(man)
+		man.scale = Vector3.ONE * (1.7 / maxf(k.size.y, 0.01))
+		man.position = Vector3(-0.55, 0.45, 0)
+		man.rotation.y = PI / 2
+		_slee.add_child(man)
+		var sp := man.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if sp:
+			for n in sp.get_animation_list():
+				if String(n).ends_with("Idle"):
+					sp.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+					sp.play(n)
+	var paard := Figuur.laad_model(_model("paard_wit"))
+	if paard:
+		var k := Figuur._omvang(paard)
+		var s := 2.1 / maxf(k.size.y, 0.01)
+		paard.scale = Vector3.ONE * s
+		paard.position = Vector3(3.3, -k.position.y * s, 0)
+		paard.rotation.y = PI / 2
+		_slee.add_child(paard)
+		_paard_speler = paard.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if _paard_speler:
+			for n in _paard_speler.get_animation_list():
+				if String(n).ends_with("|Walk"):
+					_paard_speler.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+					_paard_speler.play(n)
+
+
+func _rijd(delta: float) -> void:
+	if _slee == null:
+		return
+	_slee.position.x += 1.5 * delta
+	if _slee.position.x > 30.0:
+		_slee.position.x = -30.0
+	if _paard_speler:
+		_paard_speler.speed_scale = float(Engine.get_meta("tempo", 1.0))
+	Figuur.slee = _slee.position + Vector3(2.0, 0, 0)
+
+
 func _maak_lantaarn(plek: Vector3) -> void:
 	var l := Node3D.new()
 	l.position = plek
@@ -502,7 +614,7 @@ func _maak_filter() -> CanvasLayer:
 func _bewaar(pad: String) -> void:
 	DirAccess.make_dir_recursive_absolute(pad.get_base_dir())
 	get_viewport().get_texture().get_image().save_png(pad)
-	print("opgeslagen: ", pad)
+	print("opgeslagen: ", pad, "  (", Engine.get_frames_per_second(), " fps)")
 
 
 func _lees_args() -> Dictionary:
