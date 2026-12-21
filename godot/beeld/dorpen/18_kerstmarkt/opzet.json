@@ -4165,44 +4165,65 @@
   {
    "bestand": "voorgrond/object_1.png",
    "pos": [
-    750,
+    756,
     441
    ],
-   "voet": 596,
+   "voet": 595,
    "soort": "kraam",
    "midden": 840
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    927,
-    443
+    929,
+    480
    ],
-   "voet": 690,
+   "voet": 535,
    "soort": "kraam",
-   "midden": 1045
+   "midden": 956
   },
   {
    "bestand": "voorgrond/object_3.png",
    "pos": [
-    115,
-    467
+    968,
+    464
    ],
-   "voet": 683,
+   "voet": 628,
    "soort": "kraam",
-   "midden": 314
+   "midden": 985
   },
   {
    "bestand": "voorgrond/object_4.png",
    "pos": [
-    1132,
+    987,
+    443
+   ],
+   "voet": 688,
+   "soort": "kraam",
+   "midden": 1066
+  },
+  {
+   "bestand": "voorgrond/object_5.png",
+   "pos": [
+    137,
+    467
+   ],
+   "voet": 680,
+   "soort": "kraam",
+   "midden": 323
+  },
+  {
+   "bestand": "voorgrond/object_6.png",
+   "pos": [
+    1140,
     511
    ],
-   "voet": 612,
+   "voet": 608,
    "soort": "kraam",
-   "midden": 1210
+   "midden": 1214
   }
  ],
+ "personage_schaal": 0.8,
  "bron": "20261221_160553_kerstmarkt_gemini-3.1-flash-image_1.png",
  "thema": "kerstmarkt"
 }

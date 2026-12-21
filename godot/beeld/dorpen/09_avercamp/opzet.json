@@ -736,104 +736,105 @@
   {
    "bestand": "voorgrond/object_1.png",
    "pos": [
-    949,
-    440
+    312,
+    506
    ],
-   "voet": 462,
-   "soort": "paal",
-   "midden": 965
+   "voet": 653,
+   "soort": "kraam",
+   "midden": 459
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    0,
+    591,
     440
    ],
-   "voet": 689,
+   "voet": 685,
    "soort": "kraam",
-   "midden": 642
+   "midden": 738
   },
   {
    "bestand": "voorgrond/object_3.png",
    "pos": [
-    374,
-    450
+    869,
+    440
    ],
-   "voet": 576,
+   "voet": 667,
    "soort": "kraam",
-   "midden": 401
+   "midden": 1023
   },
   {
    "bestand": "voorgrond/object_4.png",
    "pos": [
-    265,
-    458
+    1166,
+    632
    ],
-   "voet": 481,
+   "voet": 670,
    "soort": "kraam",
-   "midden": 284
+   "midden": 1227
   },
   {
    "bestand": "voorgrond/object_5.png",
    "pos": [
-    753,
-    464
+    380,
+    450
    ],
-   "voet": 523,
+   "voet": 653,
    "soort": "kraam",
-   "midden": 771
+   "midden": 401
   },
   {
    "bestand": "voorgrond/object_6.png",
    "pos": [
-    369,
-    472
+    763,
+    464
    ],
-   "voet": 508,
+   "voet": 685,
    "soort": "paal",
-   "midden": 382
+   "midden": 775
   },
   {
    "bestand": "voorgrond/object_7.png",
    "pos": [
-    268,
-    475
+    370,
+    474
    ],
-   "voet": 571,
-   "soort": "kraam",
-   "midden": 291
+   "voet": 653,
+   "soort": "paal",
+   "midden": 380
   },
   {
    "bestand": "voorgrond/object_8.png",
    "pos": [
-    1038,
-    486
+    274,
+    477
    ],
-   "voet": 516,
+   "voet": 540,
    "soort": "paal",
-   "midden": 1053
+   "midden": 288
   },
   {
    "bestand": "voorgrond/object_9.png",
    "pos": [
-    176,
-    490
+    286,
+    475
    ],
-   "voet": 559,
-   "soort": "kraam",
-   "midden": 199
+   "voet": 570,
+   "soort": "paal",
+   "midden": 300
   },
   {
    "bestand": "voorgrond/object_10.png",
    "pos": [
-    743,
-    502
+    183,
+    490
    ],
-   "voet": 528,
+   "voet": 558,
    "soort": "paal",
-   "midden": 757
+   "midden": 196
   }
  ],
+ "personage_schaal": 1.15,
  "bron": "20261221_154117_avercamp_gemini-3.1-flash-image_1.png",
  "thema": "avercamp"
 }

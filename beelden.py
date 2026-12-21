@@ -316,16 +316,62 @@ def vind_voorgrond(beeld: np.ndarray, doel: Path = BEELD) -> list[dict]:
     iets = cv2.morphologyEx(iets, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     iets = cv2.morphologyEx(iets, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(iets)
-    uit = []
+    stukken = []                                              # [masker over de hele vloer, links, rechts, boven, voet]
     for i in range(1, n):
         x, y, w, h, opp = st[i]
         if opp < 60 or (h < .45 * w and h < 60):           # te klein of plat
             continue
         if val[lab == i].mean() > 185:                        # licht ijs of glans, geen voorwerp
             continue
-        m = 8                                                 # marge om het object heen
-        x0, y0, x1, y1 = max(0, x - m), max(0, y - m), min(W, x + w + m), min(H - VLOER, y + h + m)
-        masker = (lab[y0:y1, x0:x1] == i).astype(np.uint8) * 255
+        comp = lab == i
+        # Per kolom: waar is de onderkant, en hoe hoog is het daar? Splitsen waar de onderkant verspringt
+        # (kraam naast een boom), platte kolommen weglaten (een vijver waar een lantaarn aan vastzit).
+        kol = comp[:, x:x + w]
+        heeft = kol.any(0)
+        onder = np.where(heeft, kol.shape[0] - 1 - np.argmax(kol[::-1], 0), -1)
+        boven_ = np.where(heeft, np.argmax(kol, 0), -1)
+        hoog = onder - boven_
+        glad = onder.copy()
+        for c in range(w):                                    # onderkant gladstrijken (mediaan over 7 kolommen)
+            v = onder[max(0, c - 3):c + 4]
+            v = v[v >= 0]
+            glad[c] = int(np.median(v)) if len(v) else -1
+        runs, begin = [], None
+        for c in range(w + 1):
+            ok = c < w and heeft[c] and hoog[c] >= 22
+            if ok and begin is not None and abs(int(glad[c]) - int(glad[c - 1])) > 14:
+                runs.append((begin, c))
+                begin = c
+            elif ok and begin is None:
+                begin = c
+            elif not ok and begin is not None:
+                runs.append((begin, c))
+                begin = None
+        for a, b in runs:
+            if b - a < 4:
+                continue
+            m = np.zeros_like(comp)
+            m[:, x + a:x + b] = comp[:, x + a:x + b]
+            ys = np.nonzero(m.any(1))[0]
+            voet = int(np.percentile(onder[a:b][onder[a:b] >= 0], 90))
+            stukken.append([m, x + a, x + b, int(ys[0]), voet])
+    # Losse delen die boven een ander stuk hangen (luifelbanen boven een toonbank) horen daarbij:
+    # ze krijgen de voetlijn van wat eronder staat.
+    for _ in range(3):
+        for s_ in stukken:
+            for t in stukken:
+                if t is s_ or t[4] <= s_[4]:
+                    continue
+                overlap = min(s_[2], t[2]) - max(s_[1], t[1])
+                if overlap > .5 * (s_[2] - s_[1]) and t[3] - s_[4] < 45:
+                    s_[4] = t[4]
+    uit = []
+    for m, links, rechts, boven_, voet in stukken:
+        x, y, w = links, boven_, rechts - links
+        h = voet - boven_
+        mm = 8                                                # marge om het stuk heen
+        x0, y0, x1, y1 = max(0, x - mm), max(0, y - mm), min(W, x + w + mm), min(H - VLOER, voet + mm)
+        masker = m[y0:y1, x0:x1].astype(np.uint8) * 255
         masker = cv2.morphologyEx(masker, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))  # luifelbanen dicht
         vul = masker.copy()                                   # gaten binnenin dicht
         cv2.floodFill(vul, np.zeros((vul.shape[0] + 2, vul.shape[1] + 2), np.uint8), (0, 0), 255)
@@ -333,10 +379,10 @@ def vind_voorgrond(beeld: np.ndarray, doel: Path = BEELD) -> list[dict]:
         masker = cv2.GaussianBlur(cv2.dilate(masker, np.ones((3, 3), np.uint8)), (3, 3), 0)
         naam = f"voorgrond/object_{len(uit) + 1}.png"
         cv2.imwrite(str(doel / naam), np.dstack([vloer[y0:y1, x0:x1], masker]))
-        pix = vloer[lab == i].astype(np.int16)                  # B, G, R van het object zelf
+        pix = vloer[m].astype(np.int16)                      # B, G, R van het stuk zelf
         groen = (pix[:, 1] - np.maximum(pix[:, 0], pix[:, 2])).mean()
         soort = "boom" if groen > 8 and h > 50 else ("paal" if w < 18 else "kraam")
-        uit.append({"bestand": naam, "pos": [int(x0), int(VLOER + y0)], "voet": int(VLOER + y + h),
+        uit.append({"bestand": naam, "pos": [int(x0), int(VLOER + y0)], "voet": int(VLOER + voet),
                     "soort": soort, "midden": int(x + w / 2)})
     return uit
 
@@ -377,6 +423,9 @@ def bereid(bron: Path, doel: Path) -> dict:
             opzet["molen"]["bestand"] = "../" * len(doel.relative_to(BEELD).parts) + "wieken_geschilderd.png"
     opzet["ramen"] = ramen
     opzet["voorgrond"] = vind_voorgrond(beeld, doel)
+    # Personages zo groot als de ramen hier: in een dorp dat van dichtbij geschilderd is, zijn ze groter.
+    if len(ramen) >= 5:
+        opzet["personage_schaal"] = round(float(np.clip(np.median([r[3] for r in ramen]) / 20.0, .8, 1.8)), 2)
     opzet["bron"] = bron.name
     opzet["thema"] = meta.get("thema", "hollands")
     return opzet

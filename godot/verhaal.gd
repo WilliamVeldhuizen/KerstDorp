@@ -10,6 +10,7 @@ const VLOER := 440.0
 var poppen: Dictionary = {}           # rol -> Pop
 var plekken: Dictionary = {}          # plek uit het draaiboek -> x op het plein
 var wortel := ""                      # repo-map, voor draaiboek.json
+var dorp: Node                        # het dorp, voor de ramen
 
 var _gebeurtenissen: Array = []       # [{t: seconde in de periode, wie, doet, waar, tekst}]
 var _klok := 0.0                      # seconden sinds het begin van de periode (versneld)
@@ -193,6 +194,8 @@ func _voer_uit(g: Dictionary) -> void:
 			pop.doe("roepen", 2.0)
 		"gaat_naar_huis":
 			pop.ga_naar_huis()
+			if dorp:
+				dorp.get_tree().create_timer(6.0).timeout.connect(dorp.iemand_thuis)
 		"klok_luiden":
 			var geluid := get_tree().get_first_node_in_group("geluid")
 			if geluid:

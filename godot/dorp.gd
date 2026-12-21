@@ -14,6 +14,9 @@ var _lichten: Array = []    # [Sprite2D, fase, sterkte]: lichtpunten gevonden in
 var _punten: Punten
 var _plus := CanvasItemMaterial.new()
 var beeld_map := ""                 # map van dit dorp; leeg = godot/beeld/
+var _personage_schaal := 1.0
+var _ramen: Array = []              # [ColorRect, aan]: een donkere laag over elk raam; doorzichtig = licht aan
+var _ramen_klok := 0.0
 const Pop := preload("res://pop.gd")
 const Verhaal := preload("res://verhaal.gd")
 const VLOER := 440
@@ -111,6 +114,8 @@ func _ready() -> void:
 		_molen_snelheid = molen.get("snelheid", 0.6)
 		add_child(_wieken)
 
+	_maak_ramen(opzet.get("ramen", []))
+
 	var gloed := maak_gloed()
 	for p in opzet.get("lantaarns", []):
 		_lantaarns.append([gloed_sprite(gloed, Vector2(p[0], p[1]), 80.0, Color(1.0, 0.67, 0.27)), randf() * TAU])
@@ -124,7 +129,7 @@ func _ready() -> void:
 	add_child(_punten)
 
 	for l in opzet.get("lichten", []):
-		_lichten.append([gloed_sprite(gloed, Vector2(l[0], l[1]), float(l[2]), Color(1.0, 0.75, 0.4)), randf() * TAU, randf_range(0.25, 0.45)])
+		_lichten.append([gloed_sprite(gloed, Vector2(l[0], l[1]), float(l[2]), Color(1.0, 0.75, 0.4)), randf() * TAU, randf_range(0.25, 0.45), _raam_bij(Vector2(l[0], l[1]))])
 
 	# Het plein: voorwerpen en personages samen, gesorteerd op waar hun voeten staan.
 	var plein := Node2D.new()
@@ -138,10 +143,12 @@ func _ready() -> void:
 		s.offset = Vector2(0, v["pos"][1] - v["voet"])
 		plein.add_child(s)
 	var hoofd_opzet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(hoofdmap + "opzet.json"))
+	_personage_schaal = float(opzet.get("personage_schaal", 1.0))
 	var poppen := _maak_personages(hoofdmap, hoofd_opzet.get("personages", {}), plein)
 
 	# De regisseur: speelt het draaiboek af met de poppen, op plekken die in dit dorp staan.
 	var verhaal := Verhaal.new()
+	verhaal.dorp = self
 	verhaal.poppen = poppen
 	verhaal.plekken = _plekken(opzet.get("voorgrond", []))
 	verhaal.wortel = hoofdmap.path_join("../..").simplify_path()
@@ -163,7 +170,9 @@ func _process(delta: float) -> void:
 		var f: float = 0.55 + 0.45 * sin(_tijd * 2.3 + l[1])
 		(l[0] as Sprite2D).modulate.a = 0.25 + 0.4 * f
 	for l in _lichten:
-		(l[0] as Sprite2D).modulate.a = l[2] * (0.85 + 0.15 * sin(_tijd * 5.0 + l[1]) * sin(_tijd * 2.3 + l[1] * 2.0))
+		var raam_aan: float = 1.0 if l.size() < 4 or l[3] < 0 else 1.0 - _ramen[l[3]][0].modulate.a / 0.88
+		(l[0] as Sprite2D).modulate.a = raam_aan * l[2] * (0.85 + 0.15 * sin(_tijd * 5.0 + l[1]) * sin(_tijd * 2.3 + l[1] * 2.0))
+	_regel_ramen(delta)
 	_punten.tijd = _tijd
 	_punten.queue_redraw()
 
@@ -214,6 +223,7 @@ func _maak_personages(map: String, cfg: Dictionary, plein: Node2D) -> Dictionary
 		if soort.has("skelet"):
 			p = Pop.new()
 			p.map = soort["skelet"]
+			p.hoogte = [40.0 * _personage_schaal, 62.0 * _personage_schaal]
 		else:
 			p = Loper.new()
 			p.poses = soort["poses"]
@@ -287,3 +297,75 @@ func maak_sneeuw(aantal: int, klein: float, groot: float, traag: float, snel: fl
 	p.scale_amount_max = groot
 	p.color = kleur
 	add_child(p)
+
+
+# --- ramen ------------------------------------------------------------------------------------------------
+
+func _maak_ramen(ramen: Array) -> void:
+	var laag := Node2D.new()
+	add_child(laag)
+	var doel := _doel_ramen()
+	for r in ramen:
+		var c := ColorRect.new()
+		c.position = Vector2(r[0], r[1]) - Vector2(1, 1)
+		c.size = Vector2(r[2], r[3]) + Vector2(2, 2)
+		c.color = Color(0.07, 0.07, 0.13)
+		var aan := randf() < doel
+		c.modulate.a = 0.0 if aan else 0.88
+		laag.add_child(c)
+		_ramen.append([c, aan])
+
+
+func _raam_bij(p: Vector2) -> int:
+	for i in _ramen.size():
+		var c: ColorRect = _ramen[i][0]
+		if Rect2(c.position - Vector2(6, 6), c.size + Vector2(12, 12)).has_point(p):
+			return i
+	return -1
+
+
+## Welk deel van de ramen nu aan hoort te zijn: 's avonds steeds meer, 's nachts bijna niets.
+func _doel_ramen() -> float:
+	if Engine.get_meta("tempo", 1.0) > 1.0:                     # voorbeeld: avond en nacht in 2,5 minuut
+		return 0.5 + 0.42 * sin(_tijd * TAU / 150.0)
+	var t := Time.get_time_dict_from_system()
+	var m: float = t["hour"] * 60 + t["minute"]
+	if m < 16 * 60 + 30:
+		return 0.3
+	if m < 17 * 60 + 30:
+		return lerpf(0.3, 0.9, (m - 990.0) / 60.0)
+	if m < 22 * 60:
+		return 0.9
+	if m < 23 * 60:
+		return lerpf(0.9, 0.2, (m - 1320.0) / 60.0)
+	return 0.08
+
+
+func _regel_ramen(delta: float) -> void:
+	if _ramen.is_empty():
+		return
+	for r in _ramen:                                             # zacht aan- en uitfaden
+		var c: ColorRect = r[0]
+		c.modulate.a = move_toward(c.modulate.a, 0.0 if r[1] else 0.88, delta * 1.6)
+	_ramen_klok -= delta
+	if _ramen_klok > 0.0:
+		return
+	_ramen_klok = 0.6 if Engine.get_meta("tempo", 1.0) > 1.0 else 4.0
+	var aan := _ramen.filter(func(r): return r[1])
+	var uit := _ramen.filter(func(r): return not r[1])
+	var nu := float(aan.size()) / _ramen.size()
+	var doel := _doel_ramen()
+	if nu < doel - 0.03 and not uit.is_empty():
+		uit.pick_random()[1] = true
+	elif nu > doel + 0.03 and not aan.is_empty():
+		aan.pick_random()[1] = false
+	elif randf() < 0.15 and not aan.is_empty() and not uit.is_empty():   # iemand doet het licht aan, een ander uit
+		aan.pick_random()[1] = false
+		uit.pick_random()[1] = true
+
+
+## Iemand komt thuis: ergens gaat een licht aan.
+func iemand_thuis() -> void:
+	var uit := _ramen.filter(func(r): return not r[1])
+	if not uit.is_empty():
+		uit.pick_random()[1] = true

@@ -634,51 +634,132 @@
     0,
     440
    ],
-   "voet": 538,
+   "voet": 530,
    "soort": "kraam",
-   "midden": 229
+   "midden": 53
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    1020,
+    98,
     440
    ],
-   "voet": 586,
-   "soort": "kraam",
-   "midden": 1154
+   "voet": 475,
+   "soort": "paal",
+   "midden": 110
   },
   {
    "bestand": "voorgrond/object_3.png",
    "pos": [
-    244,
-    483
+    116,
+    440
    ],
-   "voet": 597,
+   "voet": 476,
    "soort": "kraam",
-   "midden": 419
+   "midden": 167
   },
   {
    "bestand": "voorgrond/object_4.png",
    "pos": [
-    0,
-    622
+    263,
+    440
    ],
-   "voet": 720,
+   "voet": 588,
    "soort": "kraam",
-   "midden": 31
+   "midden": 281
   },
   {
    "bestand": "voorgrond/object_5.png",
    "pos": [
-    87,
+    1090,
+    440
+   ],
+   "voet": 469,
+   "soort": "kraam",
+   "midden": 1116
+  },
+  {
+   "bestand": "voorgrond/object_6.png",
+   "pos": [
+    1135,
+    440
+   ],
+   "voet": 464,
+   "soort": "paal",
+   "midden": 1147
+  },
+  {
+   "bestand": "voorgrond/object_7.png",
+   "pos": [
+    1143,
+    440
+   ],
+   "voet": 495,
+   "soort": "paal",
+   "midden": 1153
+  },
+  {
+   "bestand": "voorgrond/object_8.png",
+   "pos": [
+    1148,
+    440
+   ],
+   "voet": 583,
+   "soort": "kraam",
+   "midden": 1218
+  },
+  {
+   "bestand": "voorgrond/object_9.png",
+   "pos": [
+    245,
+    483
+   ],
+   "voet": 588,
+   "soort": "kraam",
+   "midden": 373
+  },
+  {
+   "bestand": "voorgrond/object_10.png",
+   "pos": [
+    485,
+    495
+   ],
+   "voet": 543,
+   "soort": "kraam",
+   "midden": 510
+  },
+  {
+   "bestand": "voorgrond/object_11.png",
+   "pos": [
+    520,
+    499
+   ],
+   "voet": 559,
+   "soort": "kraam",
+   "midden": 556
+  },
+  {
+   "bestand": "voorgrond/object_12.png",
+   "pos": [
+    0,
+    622
+   ],
+   "voet": 719,
+   "soort": "kraam",
+   "midden": 24
+  },
+  {
+   "bestand": "voorgrond/object_13.png",
+   "pos": [
+    130,
     640
    ],
-   "voet": 720,
+   "voet": 719,
    "soort": "kraam",
-   "midden": 170
+   "midden": 187
   }
  ],
+ "personage_schaal": 0.9,
  "bron": "20261221_154117_lapland_gemini-3.1-flash-image_1.png",
  "thema": "lapland"
 }

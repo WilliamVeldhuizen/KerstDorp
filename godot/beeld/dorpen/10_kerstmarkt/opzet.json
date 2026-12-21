@@ -2340,22 +2340,22 @@
   {
    "bestand": "voorgrond/object_1.png",
    "pos": [
-    55,
+    60,
     440
    ],
-   "voet": 661,
+   "voet": 659,
    "soort": "kraam",
-   "midden": 90
+   "midden": 82
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    148,
+    155,
     440
    ],
-   "voet": 567,
+   "voet": 563,
    "soort": "kraam",
-   "midden": 273
+   "midden": 274
   },
   {
    "bestand": "voorgrond/object_3.png",
@@ -2363,71 +2363,132 @@
     400,
     440
    ],
-   "voet": 482,
+   "voet": 480,
    "soort": "kraam",
    "midden": 448
   },
   {
    "bestand": "voorgrond/object_4.png",
    "pos": [
-    751,
+    756,
     440
    ],
-   "voet": 642,
+   "voet": 542,
    "soort": "kraam",
-   "midden": 829
+   "midden": 792
   },
   {
    "bestand": "voorgrond/object_5.png",
    "pos": [
-    902,
+    812,
     440
    ],
-   "voet": 482,
+   "voet": 640,
    "soort": "kraam",
-   "midden": 939
+   "midden": 857
   },
   {
    "bestand": "voorgrond/object_6.png",
    "pos": [
-    947,
+    911,
     440
    ],
-   "voet": 592,
+   "voet": 480,
    "soort": "kraam",
-   "midden": 1012
+   "midden": 940
   },
   {
    "bestand": "voorgrond/object_7.png",
    "pos": [
-    1161,
-    440
+    948,
+    530
    ],
-   "voet": 659,
-   "soort": "kraam",
-   "midden": 1193
+   "voet": 561,
+   "soort": "paal",
+   "midden": 958
   },
   {
    "bestand": "voorgrond/object_8.png",
    "pos": [
-    1069,
-    499
+    957,
+    440
    ],
-   "voet": 629,
+   "voet": 590,
    "soort": "kraam",
-   "midden": 1115
+   "midden": 1012
   },
   {
    "bestand": "voorgrond/object_9.png",
    "pos": [
-    266,
+    1055,
+    529
+   ],
+   "voet": 561,
+   "soort": "paal",
+   "midden": 1065
+  },
+  {
+   "bestand": "voorgrond/object_10.png",
+   "pos": [
+    1177,
+    440
+   ],
+   "voet": 658,
+   "soort": "kraam",
+   "midden": 1198
+  },
+  {
+   "bestand": "voorgrond/object_11.png",
+   "pos": [
+    1071,
+    499
+   ],
+   "voet": 626,
+   "soort": "kraam",
+   "midden": 1116
+  },
+  {
+   "bestand": "voorgrond/object_12.png",
+   "pos": [
+    272,
     524
    ],
-   "voet": 610,
+   "voet": 606,
    "soort": "kraam",
-   "midden": 427
+   "midden": 324
+  },
+  {
+   "bestand": "voorgrond/object_13.png",
+   "pos": [
+    368,
+    525
+   ],
+   "voet": 608,
+   "soort": "kraam",
+   "midden": 425
+  },
+  {
+   "bestand": "voorgrond/object_14.png",
+   "pos": [
+    475,
+    525
+   ],
+   "voet": 609,
+   "soort": "kraam",
+   "midden": 528
+  },
+  {
+   "bestand": "voorgrond/object_15.png",
+   "pos": [
+    565,
+    546
+   ],
+   "voet": 578,
+   "soort": "paal",
+   "midden": 575
   }
  ],
+ "personage_schaal": 0.8,
  "bron": "20261221_154117_kerstmarkt_gemini-3.1-flash-image_1.png",
  "thema": "kerstmarkt"
 }

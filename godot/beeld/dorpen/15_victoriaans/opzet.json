@@ -643,34 +643,35 @@
   {
    "bestand": "voorgrond/object_1.png",
    "pos": [
-    943,
-    458
+    954,
+    459
    ],
-   "voet": 679,
+   "voet": 678,
    "soort": "kraam",
-   "midden": 1115
+   "midden": 1121
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    685,
+    695,
     472
    ],
-   "voet": 609,
+   "voet": 607,
    "soort": "kraam",
-   "midden": 764
+   "midden": 768
   },
   {
    "bestand": "voorgrond/object_3.png",
    "pos": [
-    320,
+    323,
     476
    ],
-   "voet": 577,
+   "voet": 576,
    "soort": "kraam",
-   "midden": 349
+   "midden": 350
   }
  ],
+ "personage_schaal": 0.8,
  "bron": "20261221_154117_victoriaans_gemini-3.1-flash-image_1.png",
  "thema": "victoriaans"
 }

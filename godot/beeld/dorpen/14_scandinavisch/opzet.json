@@ -562,104 +562,115 @@
   {
    "bestand": "voorgrond/object_1.png",
    "pos": [
-    730,
+    731,
     440
    ],
-   "voet": 520,
+   "voet": 661,
    "soort": "kraam",
    "midden": 827
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    939,
+    957,
     440
    ],
-   "voet": 487,
-   "soort": "kraam",
-   "midden": 971
+   "voet": 479,
+   "soort": "paal",
+   "midden": 972
   },
   {
    "bestand": "voorgrond/object_3.png",
    "pos": [
-    1016,
+    981,
     440
    ],
-   "voet": 466,
+   "voet": 486,
    "soort": "paal",
-   "midden": 1028
+   "midden": 991
   },
   {
    "bestand": "voorgrond/object_4.png",
    "pos": [
-    1032,
+    1116,
     440
    ],
-   "voet": 474,
+   "voet": 519,
    "soort": "kraam",
-   "midden": 1050
+   "midden": 1147
   },
   {
    "bestand": "voorgrond/object_5.png",
    "pos": [
-    1076,
+    1163,
     440
    ],
-   "voet": 457,
+   "voet": 552,
    "soort": "paal",
-   "midden": 1086
+   "midden": 1174
   },
   {
    "bestand": "voorgrond/object_6.png",
    "pos": [
-    1087,
+    1169,
     440
    ],
-   "voet": 464,
-   "soort": "paal",
-   "midden": 1098
+   "voet": 487,
+   "soort": "kraam",
+   "midden": 1194
   },
   {
    "bestand": "voorgrond/object_7.png",
    "pos": [
-    1102,
+    1204,
     440
    ],
-   "voet": 470,
+   "voet": 516,
    "soort": "paal",
-   "midden": 1114
+   "midden": 1219
   },
   {
    "bestand": "voorgrond/object_8.png",
    "pos": [
-    1110,
+    1232,
     440
    ],
-   "voet": 553,
-   "soort": "kraam",
-   "midden": 1199
+   "voet": 506,
+   "soort": "paal",
+   "midden": 1245
   },
   {
    "bestand": "voorgrond/object_9.png",
    "pos": [
-    926,
-    527
+    1243,
+    440
    ],
-   "voet": 611,
-   "soort": "kraam",
-   "midden": 1021
+   "voet": 533,
+   "soort": "paal",
+   "midden": 1255
   },
   {
    "bestand": "voorgrond/object_10.png",
    "pos": [
-    726,
+    956,
+    527
+   ],
+   "voet": 607,
+   "soort": "kraam",
+   "midden": 1030
+  },
+  {
+   "bestand": "voorgrond/object_11.png",
+   "pos": [
+    732,
     553
    ],
-   "voet": 663,
+   "voet": 661,
    "soort": "kraam",
-   "midden": 850
+   "midden": 851
   }
  ],
+ "personage_schaal": 0.85,
  "bron": "20261221_154117_scandinavisch_gemini-3.1-flash-image_1.png",
  "thema": "scandinavisch"
 }

@@ -2807,43 +2807,154 @@
    "bestand": "voorgrond/object_1.png",
    "pos": [
     0,
-    440
+    500
    ],
-   "voet": 720,
-   "soort": "kraam",
-   "midden": 640
+   "voet": 600,
+   "soort": "paal",
+   "midden": 5
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    1020,
-    632
+    2,
+    494
    ],
-   "voet": 658,
-   "soort": "kraam",
-   "midden": 1039
+   "voet": 625,
+   "soort": "paal",
+   "midden": 18
   },
   {
    "bestand": "voorgrond/object_3.png",
    "pos": [
-    1152,
-    658
+    19,
+    498
    ],
-   "voet": 690,
-   "soort": "paal",
-   "midden": 1164
+   "voet": 719,
+   "soort": "kraam",
+   "midden": 39
   },
   {
    "bestand": "voorgrond/object_4.png",
    "pos": [
-    1144,
-    683
+    43,
+    440
    ],
-   "voet": 720,
+   "voet": 609,
    "soort": "kraam",
-   "midden": 1162
+   "midden": 410
+  },
+  {
+   "bestand": "voorgrond/object_5.png",
+   "pos": [
+    762,
+    440
+   ],
+   "voet": 567,
+   "soort": "paal",
+   "midden": 775
+  },
+  {
+   "bestand": "voorgrond/object_6.png",
+   "pos": [
+    773,
+    440
+   ],
+   "voet": 577,
+   "soort": "kraam",
+   "midden": 821
+  },
+  {
+   "bestand": "voorgrond/object_7.png",
+   "pos": [
+    854,
+    440
+   ],
+   "voet": 641,
+   "soort": "kraam",
+   "midden": 972
+  },
+  {
+   "bestand": "voorgrond/object_8.png",
+   "pos": [
+    1075,
+    440
+   ],
+   "voet": 719,
+   "soort": "kraam",
+   "midden": 1113
+  },
+  {
+   "bestand": "voorgrond/object_9.png",
+   "pos": [
+    1136,
+    440
+   ],
+   "voet": 691,
+   "soort": "paal",
+   "midden": 1148
+  },
+  {
+   "bestand": "voorgrond/object_10.png",
+   "pos": [
+    1144,
+    440
+   ],
+   "voet": 652,
+   "soort": "paal",
+   "midden": 1160
+  },
+  {
+   "bestand": "voorgrond/object_11.png",
+   "pos": [
+    1160,
+    440
+   ],
+   "voet": 612,
+   "soort": "kraam",
+   "midden": 1185
+  },
+  {
+   "bestand": "voorgrond/object_12.png",
+   "pos": [
+    1194,
+    440
+   ],
+   "voet": 658,
+   "soort": "paal",
+   "midden": 1210
+  },
+  {
+   "bestand": "voorgrond/object_13.png",
+   "pos": [
+    1210,
+    440
+   ],
+   "voet": 719,
+   "soort": "kraam",
+   "midden": 1235
+  },
+  {
+   "bestand": "voorgrond/object_14.png",
+   "pos": [
+    1244,
+    440
+   ],
+   "voet": 650,
+   "soort": "kraam",
+   "midden": 1263
+  },
+  {
+   "bestand": "voorgrond/object_15.png",
+   "pos": [
+    1267,
+    504
+   ],
+   "voet": 630,
+   "soort": "paal",
+   "midden": 1277
   }
  ],
+ "personage_schaal": 1.32,
  "bron": "20261221_160525_avercamp_gemini-3.1-flash-image_1.png",
  "thema": "avercamp"
 }

@@ -1392,141 +1392,212 @@
     0,
     440
    ],
-   "voet": 546,
+   "voet": 541,
    "soort": "kraam",
-   "midden": 70
+   "midden": 21
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    207,
+    34,
     440
    ],
-   "voet": 498,
+   "voet": 517,
    "soort": "kraam",
-   "midden": 229
+   "midden": 54
   },
   {
    "bestand": "voorgrond/object_3.png",
    "pos": [
-    244,
+    59,
     440
    ],
-   "voet": 480,
-   "soort": "kraam",
-   "midden": 277
+   "voet": 489,
+   "soort": "paal",
+   "midden": 73
   },
   {
    "bestand": "voorgrond/object_4.png",
    "pos": [
-    966,
+    72,
     440
    ],
-   "voet": 472,
-   "soort": "kraam",
-   "midden": 1003
+   "voet": 466,
+   "soort": "paal",
+   "midden": 85
   },
   {
    "bestand": "voorgrond/object_5.png",
    "pos": [
-    164,
-    444
+    223,
+    440
    ],
-   "voet": 541,
-   "soort": "kraam",
-   "midden": 182
+   "voet": 496,
+   "soort": "paal",
+   "midden": 237
   },
   {
    "bestand": "voorgrond/object_6.png",
    "pos": [
-    1109,
-    456
+    262,
+    443
    ],
-   "voet": 549,
-   "soort": "kraam",
-   "midden": 1131
+   "voet": 479,
+   "soort": "paal",
+   "midden": 272
   },
   {
    "bestand": "voorgrond/object_7.png",
    "pos": [
-    82,
-    463
+    998,
+    440
    ],
-   "voet": 502,
-   "soort": "paal",
-   "midden": 94
+   "voet": 471,
+   "soort": "kraam",
+   "midden": 1015
   },
   {
    "bestand": "voorgrond/object_8.png",
    "pos": [
-    1227,
-    465
+    168,
+    444
    ],
-   "voet": 521,
-   "soort": "kraam",
-   "midden": 1257
+   "voet": 486,
+   "soort": "paal",
+   "midden": 178
   },
   {
    "bestand": "voorgrond/object_9.png",
    "pos": [
-    920,
-    546
+    173,
+    444
    ],
-   "voet": 692,
-   "soort": "kraam",
-   "midden": 945
+   "voet": 540,
+   "soort": "paal",
+   "midden": 185
   },
   {
    "bestand": "voorgrond/object_10.png",
    "pos": [
-    100,
-    548
+    1109,
+    456
    ],
-   "voet": 668,
-   "soort": "kraam",
-   "midden": 133
+   "voet": 546,
+   "soort": "paal",
+   "midden": 1125
   },
   {
    "bestand": "voorgrond/object_11.png",
    "pos": [
-    1073,
-    549
+    84,
+    463
    ],
-   "voet": 656,
-   "soort": "kraam",
-   "midden": 1097
+   "voet": 501,
+   "soort": "paal",
+   "midden": 94
   },
   {
    "bestand": "voorgrond/object_12.png",
    "pos": [
-    793,
-    603
+    1229,
+    465
    ],
-   "voet": 720,
-   "soort": "kraam",
-   "midden": 814
+   "voet": 505,
+   "soort": "paal",
+   "midden": 1241
   },
   {
    "bestand": "voorgrond/object_13.png",
    "pos": [
-    385,
-    604
+    1253,
+    477
    ],
-   "voet": 678,
-   "soort": "kraam",
-   "midden": 404
+   "voet": 520,
+   "soort": "paal",
+   "midden": 1268
   },
   {
    "bestand": "voorgrond/object_14.png",
    "pos": [
-    374,
-    672
+    921,
+    562
    ],
-   "voet": 720,
+   "voet": 603,
+   "soort": "paal",
+   "midden": 934
+  },
+  {
+   "bestand": "voorgrond/object_15.png",
+   "pos": [
+    932,
+    546
+   ],
+   "voet": 691,
+   "soort": "paal",
+   "midden": 945
+  },
+  {
+   "bestand": "voorgrond/object_16.png",
+   "pos": [
+    942,
+    548
+   ],
+   "voet": 604,
+   "soort": "paal",
+   "midden": 954
+  },
+  {
+   "bestand": "voorgrond/object_17.png",
+   "pos": [
+    131,
+    548
+   ],
+   "voet": 659,
    "soort": "kraam",
-   "midden": 398
+   "midden": 149
+  },
+  {
+   "bestand": "voorgrond/object_18.png",
+   "pos": [
+    1074,
+    549
+   ],
+   "voet": 653,
+   "soort": "kraam",
+   "midden": 1092
+  },
+  {
+   "bestand": "voorgrond/object_19.png",
+   "pos": [
+    794,
+    603
+   ],
+   "voet": 719,
+   "soort": "kraam",
+   "midden": 813
+  },
+  {
+   "bestand": "voorgrond/object_20.png",
+   "pos": [
+    388,
+    604
+   ],
+   "voet": 719,
+   "soort": "kraam",
+   "midden": 405
+  },
+  {
+   "bestand": "voorgrond/object_21.png",
+   "pos": [
+    388,
+    677
+   ],
+   "voet": 719,
+   "soort": "paal",
+   "midden": 401
   }
  ],
+ "personage_schaal": 1.0,
  "bron": "20261221_154117_noordpool_gemini-3.1-flash-image_1.png",
  "thema": "noordpool"
 }

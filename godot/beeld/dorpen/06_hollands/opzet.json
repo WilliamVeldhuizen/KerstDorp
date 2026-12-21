@@ -692,264 +692,215 @@
   {
    "bestand": "voorgrond/object_1.png",
    "pos": [
-    301,
+    307,
     440
    ],
-   "voet": 521,
+   "voet": 520,
    "soort": "kraam",
-   "midden": 361
+   "midden": 360
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    330,
+    97,
     440
    ],
-   "voet": 462,
-   "soort": "paal",
-   "midden": 345
-  },
-  {
-   "bestand": "voorgrond/object_3.png",
-   "pos": [
-    359,
-    440
-   ],
-   "voet": 462,
-   "soort": "paal",
-   "midden": 374
-  },
-  {
-   "bestand": "voorgrond/object_4.png",
-   "pos": [
-    91,
-    440
-   ],
-   "voet": 531,
+   "voet": 530,
    "soort": "kraam",
    "midden": 150
   },
   {
-   "bestand": "voorgrond/object_5.png",
+   "bestand": "voorgrond/object_3.png",
    "pos": [
-    120,
+    123,
     440
    ],
-   "voet": 472,
+   "voet": 530,
    "soort": "paal",
    "midden": 135
   },
   {
-   "bestand": "voorgrond/object_6.png",
+   "bestand": "voorgrond/object_4.png",
    "pos": [
-    149,
+    152,
     440
    ],
-   "voet": 472,
+   "voet": 530,
    "soort": "paal",
    "midden": 164
   },
   {
+   "bestand": "voorgrond/object_5.png",
+   "pos": [
+    556,
+    446
+   ],
+   "voet": 643,
+   "soort": "boom",
+   "midden": 596
+  },
+  {
+   "bestand": "voorgrond/object_6.png",
+   "pos": [
+    621,
+    451
+   ],
+   "voet": 629,
+   "soort": "kraam",
+   "midden": 653
+  },
+  {
    "bestand": "voorgrond/object_7.png",
    "pos": [
-    541,
-    446
+    903,
+    456
    ],
-   "voet": 644,
-   "soort": "boom",
-   "midden": 619
-  },
-  {
-   "bestand": "voorgrond/object_8.png",
-   "pos": [
-    687,
-    446
-   ],
-   "voet": 523,
-   "soort": "paal",
-   "midden": 700
-  },
-  {
-   "bestand": "voorgrond/object_9.png",
-   "pos": [
-    899,
-    455
-   ],
-   "voet": 487,
+   "voet": 546,
    "soort": "paal",
    "midden": 914
   },
   {
-   "bestand": "voorgrond/object_10.png",
+   "bestand": "voorgrond/object_8.png",
    "pos": [
-    841,
+    847,
     455
    ],
-   "voet": 547,
+   "voet": 546,
    "soort": "kraam",
    "midden": 900
   },
   {
-   "bestand": "voorgrond/object_11.png",
+   "bestand": "voorgrond/object_9.png",
    "pos": [
-    870,
+    873,
     456
    ],
-   "voet": 487,
+   "voet": 546,
    "soort": "paal",
-   "midden": 885
+   "midden": 884
   },
   {
-   "bestand": "voorgrond/object_12.png",
+   "bestand": "voorgrond/object_10.png",
    "pos": [
-    479,
-    480
+    481,
+    485
    ],
-   "voet": 545,
+   "voet": 544,
    "soort": "boom",
-   "midden": 504
+   "midden": 500
   },
   {
-   "bestand": "voorgrond/object_13.png",
+   "bestand": "voorgrond/object_11.png",
    "pos": [
-    1211,
-    482
-   ],
-   "voet": 503,
-   "soort": "paal",
-   "midden": 1227
-  },
-  {
-   "bestand": "voorgrond/object_14.png",
-   "pos": [
-    1001,
+    1007,
     511
    ],
-   "voet": 604,
+   "voet": 603,
    "soort": "kraam",
    "midden": 1060
   },
   {
-   "bestand": "voorgrond/object_15.png",
+   "bestand": "voorgrond/object_12.png",
    "pos": [
-    1030,
+    1032,
     511
    ],
-   "voet": 543,
+   "voet": 603,
    "soort": "paal",
    "midden": 1045
   },
   {
-   "bestand": "voorgrond/object_16.png",
+   "bestand": "voorgrond/object_13.png",
    "pos": [
-    1058,
+    1062,
     511
    ],
-   "voet": 543,
+   "voet": 603,
    "soort": "paal",
    "midden": 1074
   },
   {
-   "bestand": "voorgrond/object_17.png",
+   "bestand": "voorgrond/object_14.png",
    "pos": [
-    1184,
+    1187,
     518
    ],
-   "voet": 578,
+   "voet": 577,
    "soort": "kraam",
    "midden": 1220
+  },
+  {
+   "bestand": "voorgrond/object_15.png",
+   "pos": [
+    231,
+    527
+   ],
+   "voet": 613,
+   "soort": "paal",
+   "midden": 242
+  },
+  {
+   "bestand": "voorgrond/object_16.png",
+   "pos": [
+    251,
+    593
+   ],
+   "voet": 655,
+   "soort": "paal",
+   "midden": 265
+  },
+  {
+   "bestand": "voorgrond/object_17.png",
+   "pos": [
+    280,
+    610
+   ],
+   "voet": 654,
+   "soort": "paal",
+   "midden": 294
   },
   {
    "bestand": "voorgrond/object_18.png",
    "pos": [
-    227,
-    527
+    305,
+    614
    ],
-   "voet": 656,
-   "soort": "kraam",
-   "midden": 270
+   "voet": 653,
+   "soort": "paal",
+   "midden": 320
   },
   {
    "bestand": "voorgrond/object_19.png",
    "pos": [
-    43,
-    550
+    341,
+    603
    ],
-   "voet": 579,
+   "voet": 653,
    "soort": "kraam",
-   "midden": 61
+   "midden": 362
   },
   {
    "bestand": "voorgrond/object_20.png",
    "pos": [
-    303,
-    602
+    740,
+    618
    ],
-   "voet": 654,
+   "voet": 683,
    "soort": "kraam",
-   "midden": 346
+   "midden": 780
   },
   {
    "bestand": "voorgrond/object_21.png",
    "pos": [
-    457,
-    617
-   ],
-   "voet": 693,
-   "soort": "paal",
-   "midden": 470
-  },
-  {
-   "bestand": "voorgrond/object_22.png",
-   "pos": [
-    1167,
-    617
-   ],
-   "voet": 711,
-   "soort": "paal",
-   "midden": 1180
-  },
-  {
-   "bestand": "voorgrond/object_23.png",
-   "pos": [
-    740,
-    618
-   ],
-   "voet": 685,
-   "soort": "kraam",
-   "midden": 789
-  },
-  {
-   "bestand": "voorgrond/object_24.png",
-   "pos": [
-    378,
+    387,
     627
    ],
-   "voet": 662,
-   "soort": "kraam",
-   "midden": 400
-  },
-  {
-   "bestand": "voorgrond/object_25.png",
-   "pos": [
-    1184,
-    634
-   ],
-   "voet": 677,
-   "soort": "kraam",
-   "midden": 1220
-  },
-  {
-   "bestand": "voorgrond/object_26.png",
-   "pos": [
-    971,
-    641
-   ],
-   "voet": 704,
+   "voet": 661,
    "soort": "paal",
-   "midden": 980
+   "midden": 399
   }
  ],
+ "personage_schaal": 0.95,
  "bron": "20261221_153420_gemini-3.1-flash-image_2.png",
  "thema": "hollands"
 }

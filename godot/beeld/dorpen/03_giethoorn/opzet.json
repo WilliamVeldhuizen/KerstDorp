@@ -630,23 +630,114 @@
    "bestand": "voorgrond/object_1.png",
    "pos": [
     0,
-    440
+    442
    ],
-   "voet": 632,
+   "voet": 586,
    "soort": "kraam",
-   "midden": 640
+   "midden": 115
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
+    223,
+    440
+   ],
+   "voet": 530,
+   "soort": "kraam",
+   "midden": 277
+  },
+  {
+   "bestand": "voorgrond/object_3.png",
+   "pos": [
+    417,
+    440
+   ],
+   "voet": 467,
+   "soort": "paal",
+   "midden": 431
+  },
+  {
+   "bestand": "voorgrond/object_4.png",
+   "pos": [
+    536,
+    448
+   ],
+   "voet": 480,
+   "soort": "kraam",
+   "midden": 557
+  },
+  {
+   "bestand": "voorgrond/object_5.png",
+   "pos": [
+    657,
+    445
+   ],
+   "voet": 476,
+   "soort": "paal",
+   "midden": 667
+  },
+  {
+   "bestand": "voorgrond/object_6.png",
+   "pos": [
+    664,
+    444
+   ],
+   "voet": 502,
+   "soort": "kraam",
+   "midden": 705
+  },
+  {
+   "bestand": "voorgrond/object_7.png",
+   "pos": [
+    743,
+    449
+   ],
+   "voet": 495,
+   "soort": "kraam",
+   "midden": 781
+  },
+  {
+   "bestand": "voorgrond/object_8.png",
+   "pos": [
+    903,
+    440
+   ],
+   "voet": 467,
+   "soort": "kraam",
+   "midden": 925
+  },
+  {
+   "bestand": "voorgrond/object_9.png",
+   "pos": [
+    932,
+    440
+   ],
+   "voet": 534,
+   "soort": "kraam",
+   "midden": 965
+  },
+  {
+   "bestand": "voorgrond/object_10.png",
+   "pos": [
+    982,
+    440
+   ],
+   "voet": 610,
+   "soort": "kraam",
+   "midden": 1135
+  },
+  {
+   "bestand": "voorgrond/object_11.png",
+   "pos": [
     330,
     488
    ],
-   "voet": 528,
+   "voet": 527,
    "soort": "paal",
    "midden": 341
   }
  ],
+ "personage_schaal": 1.4,
  "bron": "20261221_160534_giethoorn_gemini-3.1-flash-image_1.png",
  "thema": "giethoorn"
 }

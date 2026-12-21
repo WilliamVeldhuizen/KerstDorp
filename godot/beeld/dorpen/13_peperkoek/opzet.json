@@ -1946,84 +1946,85 @@
   {
    "bestand": "voorgrond/object_1.png",
    "pos": [
-    878,
-    461
+    684,
+    493
    ],
-   "voet": 482,
+   "voet": 564,
    "soort": "kraam",
-   "midden": 899
+   "midden": 736
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    676,
+    772,
     466
    ],
-   "voet": 677,
+   "voet": 642,
    "soort": "kraam",
-   "midden": 944
+   "midden": 938
   },
   {
    "bestand": "voorgrond/object_3.png",
    "pos": [
-    1232,
-    484
+    1088,
+    543
    ],
-   "voet": 536,
+   "voet": 675,
    "soort": "kraam",
-   "midden": 1260
+   "midden": 1135
   },
   {
    "bestand": "voorgrond/object_4.png",
    "pos": [
-    634,
-    506
+    1167,
+    557
    ],
-   "voet": 528,
-   "soort": "paal",
-   "midden": 650
+   "voet": 623,
+   "soort": "kraam",
+   "midden": 1188
   },
   {
    "bestand": "voorgrond/object_5.png",
    "pos": [
-    0,
-    532
+    1243,
+    484
    ],
-   "voet": 577,
-   "soort": "kraam",
-   "midden": 20
+   "voet": 531,
+   "soort": "paal",
+   "midden": 1253
   },
   {
    "bestand": "voorgrond/object_6.png",
    "pos": [
-    0,
-    533
+    10,
+    538
    ],
-   "voet": 636,
-   "soort": "kraam",
-   "midden": 29
+   "voet": 635,
+   "soort": "paal",
+   "midden": 20
   },
   {
    "bestand": "voorgrond/object_7.png",
    "pos": [
-    54,
-    553
+    3,
+    533
    ],
-   "voet": 579,
-   "soort": "paal",
-   "midden": 67
+   "voet": 635,
+   "soort": "kraam",
+   "midden": 32
   },
   {
    "bestand": "voorgrond/object_8.png",
    "pos": [
-    536,
+    538,
     644
    ],
-   "voet": 691,
+   "voet": 690,
    "soort": "kraam",
    "midden": 555
   }
  ],
+ "personage_schaal": 1.05,
  "bron": "20261221_154117_peperkoek_gemini-3.1-flash-image_1.png",
  "thema": "peperkoek"
 }

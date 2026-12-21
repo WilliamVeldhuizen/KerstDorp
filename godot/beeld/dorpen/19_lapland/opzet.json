@@ -719,44 +719,115 @@
   {
    "bestand": "voorgrond/object_1.png",
    "pos": [
-    400,
-    444
+    1066,
+    459
    ],
-   "voet": 482,
+   "voet": 650,
    "soort": "kraam",
-   "midden": 432
+   "midden": 1092
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    1050,
-    459
+    760,
+    522
    ],
-   "voet": 499,
+   "voet": 579,
    "soort": "kraam",
-   "midden": 1093
+   "midden": 784
   },
   {
    "bestand": "voorgrond/object_3.png",
    "pos": [
-    726,
-    469
+    802,
+    513
    ],
-   "voet": 652,
+   "voet": 577,
    "soort": "kraam",
-   "midden": 981
+   "midden": 821
   },
   {
    "bestand": "voorgrond/object_4.png",
    "pos": [
-    660,
+    824,
+    519
+   ],
+   "voet": 601,
+   "soort": "paal",
+   "midden": 840
+  },
+  {
+   "bestand": "voorgrond/object_5.png",
+   "pos": [
+    865,
+    475
+   ],
+   "voet": 577,
+   "soort": "paal",
+   "midden": 878
+  },
+  {
+   "bestand": "voorgrond/object_6.png",
+   "pos": [
+    875,
+    469
+   ],
+   "voet": 631,
+   "soort": "kraam",
+   "midden": 957
+  },
+  {
+   "bestand": "voorgrond/object_7.png",
+   "pos": [
+    1024,
+    513
+   ],
+   "voet": 650,
+   "soort": "kraam",
+   "midden": 1098
+  },
+  {
+   "bestand": "voorgrond/object_8.png",
+   "pos": [
+    1156,
+    537
+   ],
+   "voet": 605,
+   "soort": "kraam",
+   "midden": 1196
+  },
+  {
+   "bestand": "voorgrond/object_9.png",
+   "pos": [
+    697,
+    528
+   ],
+   "voet": 559,
+   "soort": "paal",
+   "midden": 707
+  },
+  {
+   "bestand": "voorgrond/object_10.png",
+   "pos": [
+    702,
+    521
+   ],
+   "voet": 556,
+   "soort": "paal",
+   "midden": 712
+  },
+  {
+   "bestand": "voorgrond/object_11.png",
+   "pos": [
+    708,
     509
    ],
-   "voet": 561,
+   "voet": 552,
    "soort": "kraam",
-   "midden": 712
+   "midden": 728
   }
  ],
+ "personage_schaal": 0.9,
  "bron": "20261221_160600_lapland_gemini-3.1-flash-image_1.png",
  "thema": "lapland"
 }

@@ -1685,61 +1685,112 @@
     0,
     440
    ],
-   "voet": 626,
+   "voet": 614,
    "soort": "kraam",
-   "midden": 116
+   "midden": 111
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    221,
+    222,
     440
    ],
-   "voet": 504,
+   "voet": 503,
    "soort": "kraam",
-   "midden": 257
+   "midden": 258
   },
   {
    "bestand": "voorgrond/object_3.png",
    "pos": [
-    682,
+    689,
     440
    ],
-   "voet": 566,
+   "voet": 565,
    "soort": "kraam",
-   "midden": 784
+   "midden": 787
   },
   {
    "bestand": "voorgrond/object_4.png",
    "pos": [
-    987,
-    440
+    995,
+    456
    ],
-   "voet": 610,
-   "soort": "kraam",
-   "midden": 1118
+   "voet": 512,
+   "soort": "paal",
+   "midden": 1010
   },
   {
    "bestand": "voorgrond/object_5.png",
    "pos": [
-    1214,
-    440
+    1009,
+    448
    ],
-   "voet": 472,
-   "soort": "kraam",
-   "midden": 1251
+   "voet": 539,
+   "soort": "paal",
+   "midden": 1021
   },
   {
    "bestand": "voorgrond/object_6.png",
    "pos": [
-    447,
+    1018,
+    440
+   ],
+   "voet": 608,
+   "soort": "kraam",
+   "midden": 1127
+  },
+  {
+   "bestand": "voorgrond/object_7.png",
+   "pos": [
+    449,
+    466
+   ],
+   "voet": 503,
+   "soort": "paal",
+   "midden": 463
+  },
+  {
+   "bestand": "voorgrond/object_8.png",
+   "pos": [
+    462,
+    469
+   ],
+   "voet": 549,
+   "soort": "kraam",
+   "midden": 481
+  },
+  {
+   "bestand": "voorgrond/object_9.png",
+   "pos": [
+    485,
+    479
+   ],
+   "voet": 520,
+   "soort": "paal",
+   "midden": 500
+  },
+  {
+   "bestand": "voorgrond/object_10.png",
+   "pos": [
+    499,
+    478
+   ],
+   "voet": 537,
+   "soort": "paal",
+   "midden": 514
+  },
+  {
+   "bestand": "voorgrond/object_11.png",
+   "pos": [
+    514,
     464
    ],
-   "voet": 551,
+   "voet": 530,
    "soort": "kraam",
-   "midden": 531
+   "midden": 564
   }
  ],
+ "personage_schaal": 0.82,
  "bron": "20261221_154117_alpen_gemini-3.1-flash-image_1.png",
  "thema": "alpen"
 }

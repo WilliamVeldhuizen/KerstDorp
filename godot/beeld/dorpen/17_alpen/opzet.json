@@ -1744,34 +1744,125 @@
   {
    "bestand": "voorgrond/object_1.png",
    "pos": [
-    188,
+    208,
     440
    ],
-   "voet": 624,
+   "voet": 620,
    "soort": "kraam",
-   "midden": 343
+   "midden": 340
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    422,
-    440
+    457,
+    465
    ],
-   "voet": 581,
-   "soort": "kraam",
-   "midden": 855
+   "voet": 537,
+   "soort": "paal",
+   "midden": 468
   },
   {
    "bestand": "voorgrond/object_3.png",
    "pos": [
-    799,
+    536,
+    440
+   ],
+   "voet": 526,
+   "soort": "paal",
+   "midden": 547
+  },
+  {
+   "bestand": "voorgrond/object_4.png",
+   "pos": [
+    542,
+    440
+   ],
+   "voet": 579,
+   "soort": "kraam",
+   "midden": 655
+  },
+  {
+   "bestand": "voorgrond/object_5.png",
+   "pos": [
+    801,
     506
    ],
-   "voet": 674,
+   "voet": 575,
    "soort": "kraam",
-   "midden": 973
+   "midden": 824
+  },
+  {
+   "bestand": "voorgrond/object_6.png",
+   "pos": [
+    832,
+    513
+   ],
+   "voet": 592,
+   "soort": "paal",
+   "midden": 844
+  },
+  {
+   "bestand": "voorgrond/object_7.png",
+   "pos": [
+    841,
+    512
+   ],
+   "voet": 672,
+   "soort": "kraam",
+   "midden": 868
+  },
+  {
+   "bestand": "voorgrond/object_8.png",
+   "pos": [
+    880,
+    540
+   ],
+   "voet": 614,
+   "soort": "kraam",
+   "midden": 907
+  },
+  {
+   "bestand": "voorgrond/object_9.png",
+   "pos": [
+    919,
+    539
+   ],
+   "voet": 664,
+   "soort": "kraam",
+   "midden": 936
+  },
+  {
+   "bestand": "voorgrond/object_10.png",
+   "pos": [
+    938,
+    541
+   ],
+   "voet": 627,
+   "soort": "paal",
+   "midden": 954
+  },
+  {
+   "bestand": "voorgrond/object_11.png",
+   "pos": [
+    955,
+    547
+   ],
+   "voet": 662,
+   "soort": "paal",
+   "midden": 969
+  },
+  {
+   "bestand": "voorgrond/object_12.png",
+   "pos": [
+    967,
+    538
+   ],
+   "voet": 658,
+   "soort": "kraam",
+   "midden": 1056
   }
  ],
+ "personage_schaal": 1.0,
  "bron": "20261221_160543_alpen_gemini-3.1-flash-image_1.png",
  "thema": "alpen"
 }

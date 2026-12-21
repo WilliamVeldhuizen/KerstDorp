@@ -3027,11 +3027,12 @@
     0,
     440
    ],
-   "voet": 507,
+   "voet": 501,
    "soort": "kraam",
    "midden": 640
   }
  ],
+ "personage_schaal": 0.85,
  "bron": "20261221_164955_breestraat_gemini-3.1-flash-image_1.png",
  "thema": "breestraat"
 }

@@ -4020,34 +4020,65 @@
   {
    "bestand": "voorgrond/object_1.png",
    "pos": [
-    672,
-    440
+    675,
+    465
    ],
-   "voet": 623,
+   "voet": 559,
    "soort": "kraam",
-   "midden": 825
+   "midden": 733
   },
   {
    "bestand": "voorgrond/object_2.png",
    "pos": [
-    972,
-    460
+    775,
+    440
    ],
-   "voet": 567,
+   "voet": 621,
    "soort": "kraam",
-   "midden": 1071
+   "midden": 876
   },
   {
    "bestand": "voorgrond/object_3.png",
    "pos": [
-    981,
-    563
+    983,
+    460
    ],
-   "voet": 720,
+   "voet": 719,
    "soort": "kraam",
-   "midden": 1100
+   "midden": 1077
+  },
+  {
+   "bestand": "voorgrond/object_4.png",
+   "pos": [
+    997,
+    628
+   ],
+   "voet": 719,
+   "soort": "paal",
+   "midden": 1008
+  },
+  {
+   "bestand": "voorgrond/object_5.png",
+   "pos": [
+    1003,
+    566
+   ],
+   "voet": 719,
+   "soort": "kraam",
+   "midden": 1079
+  },
+  {
+   "bestand": "voorgrond/object_6.png",
+   "pos": [
+    1139,
+    565
+   ],
+   "voet": 665,
+   "soort": "kraam",
+   "midden": 1176
   }
  ],
+ "personage_schaal": 1.1,
  "bron": "20261221_164955_breestraat_gemini-3.1-flash-image_2.png",
  "thema": "breestraat"
 }
