@@ -24,6 +24,7 @@ Alles draait op de laptop: de show in Godot 4, de rest in Python.
 | Bestand | Taak |
 |---|---|
 | `godot/` | De show. `show.gd` rendert het dorp in een eigen laag van 1280x720 en trekt die met `warp.gdshader` per vlak recht volgens `kalibratie.json`. `dorp.gd` bouwt het dorp op uit `godot/beeld/` (lagen, molen, lichtjes volgens `opzet.json`) plus live sneeuw en licht. Start: `godot --path godot -- --venster`. |
+| `beelden.py` | Geschilderde beelden via OpenRouter (standaard `google/gemini-3.1-flash-image`): het vectordorp zonder mensjes en wieken gaat mee als bouwtekening, zodat de compositie gelijk blijft. `maak`, `kies <bestand>`, `terug`. De API-sleutel komt uit een omgevingsvariabele (zie het script). |
 | `show.py` | Testversie in pygame. `--exporteer godot/beeld` schrijft het vectordorp als tijdelijke beelden voor Godot. |
 | `bridge.py` | Beamervenster plus webcam achter een lokale HTTP-API (127.0.0.1:8765), voor kalibratie en lus. |
 | `geluid.py` | Sfeerloop plus gebeurtenisgeluiden (pygame.mixer). |

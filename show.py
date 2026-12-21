@@ -391,7 +391,7 @@ def pomp(d, x, y):
     d.rect((150, 150, 160), x - 12, y - 2, 24, 4)
 
 
-def teken_vloer(d: Doek, gloed: list, boomplek):
+def teken_vloer(d: Doek, gloed: list, boomplek, mensjes=46):
     d.rect(SNEEUW, 0, VLOER, W, H - VLOER)
     rnd = random.Random(11)
     for _ in range(26):                                      # zachte schaduwen in de sneeuw
@@ -417,7 +417,7 @@ def teken_vloer(d: Doek, gloed: list, boomplek):
     vrij = [(150, 530, 60), (360, 520, 60), (900, 545, 60), (1060, 600, 60), (300, 650, 60), (60, 612, 30),
             (780, 690, 45), (1220, 575, 40), (bx, by, 70), (500, 540, 20)]
     mensen = 0
-    while mensen < 46:
+    while mensen < mensjes:
         x, y = rnd.uniform(20, W - 20), rnd.uniform(VLOER + 25, H - 8)
         if any(abs(x - vx) < r and -20 < vy - y < 70 for vx, vy, r in vrij):
             continue
@@ -433,15 +433,15 @@ def teken_vloer(d: Doek, gloed: list, boomplek):
 # --- de show -------------------------------------------------------------------------------------
 
 class Dorp:
-    def __init__(self, balk=None):
+    def __init__(self, balk=None, mensjes=46, gloed_vast=True):
         random.seed(1)
         d = Doek()
         gloed: list = []
         self.boom = (620, 640, 170)
         teken_wand(d, gloed)
-        teken_vloer(d, gloed, self.boom)
+        teken_vloer(d, gloed, self.boom, mensjes)
         self.vast = pygame.transform.smoothscale(d.opp, (W, H))
-        for x, y, r, k, s in gloed:                          # ramen en lampjes gloeien vast mee
+        for x, y, r, k, s in (gloed if gloed_vast else []):  # ramen en lampjes gloeien vast mee
             gloei(self.vast, x, y, r, k, s)
         self.balk = balk
         self.lampjes = boomlampjes(self.boom[0], self.boom[1], self.boom[2])
