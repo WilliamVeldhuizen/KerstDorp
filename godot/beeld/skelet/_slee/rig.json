@@ -1,0 +1,66 @@
+{
+ "lijf": "lijf.png",
+ "grond": 136.2,
+ "benen": [
+  {
+   "naam": "voor_dichtbij",
+   "bestand": "voor_dichtbij.png",
+   "anker": [
+    10.5,
+    18.9
+   ],
+   "plek": [
+    245.1,
+    68.8
+   ],
+   "fase": 0.25,
+   "ver": false
+  },
+  {
+   "naam": "voor_ver",
+   "bestand": "voor_ver.png",
+   "anker": [
+    10.5,
+    18.7
+   ],
+   "plek": [
+    238.5,
+    70.0
+   ],
+   "fase": 0.75,
+   "ver": true
+  },
+  {
+   "naam": "achter_dichtbij",
+   "bestand": "achter_dichtbij.png",
+   "anker": [
+    14.5,
+    18.9
+   ],
+   "plek": [
+    192.6,
+    68.8
+   ],
+   "fase": 0.0,
+   "ver": false
+  },
+  {
+   "naam": "achter_ver",
+   "bestand": "achter_ver.png",
+   "anker": [
+    13.0,
+    18.5
+   ],
+   "plek": [
+    185.7,
+    70.7
+   ],
+   "fase": 0.5,
+   "ver": true
+  }
+ ],
+ "animatie": {
+  "been_hoek": 20,
+  "deinen": 1.5
+ }
+}

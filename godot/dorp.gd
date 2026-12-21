@@ -15,6 +15,7 @@ var _punten: Punten
 var _plus := CanvasItemMaterial.new()
 var beeld_map := ""                 # map van dit dorp; leeg = godot/beeld/
 var _personage_schaal := 1.0
+var slee: Node2D                    # de arrenslee (als die er is)
 var _ramen: Array = []              # [ColorRect, aan]: een donkere laag over elk raam; doorzichtig = licht aan
 var _ramen_klok := 0.0
 const Pop := preload("res://pop.gd")
@@ -145,6 +146,11 @@ func _ready() -> void:
 	var hoofd_opzet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(hoofdmap + "opzet.json"))
 	_personage_schaal = float(opzet.get("personage_schaal", 1.0))
 	var poppen := _maak_personages(hoofdmap, hoofd_opzet.get("personages", {}), plein)
+	if FileAccess.file_exists(hoofdmap + "skelet/_slee/rig.json"):
+		slee = preload("res://slee.gd").new()
+		slee.map = hoofdmap + "skelet/_slee/"
+		slee.schaal = _personage_schaal
+		plein.add_child(slee)
 
 	# De regisseur: speelt het draaiboek af met de poppen, op plekken die in dit dorp staan.
 	var verhaal := Verhaal.new()

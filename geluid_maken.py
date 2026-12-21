@@ -139,6 +139,25 @@ def wind(seconden: float = 20.0) -> np.ndarray:
     return x / np.abs(x).max() * .25
 
 
+def belletjes(seconden: float = 4.0) -> np.ndarray:
+    """Sleebelletjes: korte heldere tingels in het ritme van de stapgang, naadloos herhaalbaar."""
+    rng = np.random.default_rng(3)
+    n = int(seconden * RATE)
+    uit = np.zeros(n)
+    t = np.arange(int(.35 * RATE)) / RATE
+    for tel in np.arange(0, seconden, .25):                  # vier stappen per seconde, een paar belletjes per stap
+        for _ in range(rng.integers(2, 5)):
+            f = rng.uniform(2400, 3600)
+            tingel = sum(a * np.sin(2 * np.pi * f * k * t) for k, a in ((1, 1), (2.32, .5), (4.25, .25)))
+            tingel *= np.exp(-t * rng.uniform(14, 22)) * rng.uniform(.15, .35)
+            i = int((tel + rng.uniform(0, .06)) * RATE)
+            einde = min(n, i + len(tingel))
+            uit[i:einde] += tingel[:einde - i]
+            if i + len(tingel) > n:                           # wat over de rand valt, komt vooraan terug
+                uit[:i + len(tingel) - n] += tingel[einde - i:]
+    return uit
+
+
 def schrijf(pad: Path, x: np.ndarray):
     pad.parent.mkdir(parents=True, exist_ok=True)
     x = x / max(1.0, np.abs(x).max() / .9)
@@ -155,6 +174,7 @@ def main():
         schrijf(UIT / "muziek" / f"{slug}.wav", speel(melodie, instrument, bpm))
     schrijf(UIT / "klok.wav", klok())
     schrijf(UIT / "wind.wav", wind())
+    schrijf(UIT / "belletjes.wav", belletjes())
 
 
 if __name__ == "__main__":

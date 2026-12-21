@@ -165,6 +165,11 @@ func _minuten(hhmm: String) -> int:
 # --- uitvoeren ------------------------------------------------------------------------------------------
 
 func _voer_uit(g: Dictionary) -> void:
+	if str(g.get("wie", "")) == "arrenslee" or str(g.get("doet", "")) == "rijdt_over_plein":
+		if dorp and dorp.slee:
+			dorp.slee.rijd()
+		if str(g.get("wie", "")) == "arrenslee":
+			return
 	var rol: String = NAMEN.get(str(g.get("wie", "")), str(g.get("wie", "")))
 	var pop: Node2D = poppen.get(rol)
 	if pop == null:
@@ -237,7 +242,7 @@ func _ballon(pop: Node2D, tekst: String) -> void:
 func _bedenk() -> Dictionary:
 	var g: Array = []
 	var t := 0
-	var scenes := [_scene_markt, _scene_koor, _scene_liedje, _scene_groet, _scene_naar_huis, _scene_kinderen]
+	var scenes := [_scene_slee, _scene_markt, _scene_koor, _scene_liedje, _scene_groet, _scene_naar_huis, _scene_kinderen]
 	scenes.shuffle()
 	for scene in scenes.slice(0, 3):
 		for e in scene.call():
@@ -304,4 +309,12 @@ func _scene_kinderen() -> Array:
 		{"wie": "kind", "doet": "roept", "tekst": "Kijk, het sneeuwt!"},
 		{"wie": "schaatser", "doet": "klapt", "tekst": "Het ijs is prachtig!", "na": 1},
 		{"wie": "herbergier", "doet": "roept", "tekst": "Kom binnen, de chocomel is warm!", "na": 2},
+	]
+
+
+func _scene_slee() -> Array:
+	return [
+		{"wie": "arrenslee", "doet": "rijdt_over_plein"},
+		{"wie": "kind", "doet": "zwaait", "tekst": "Daar komt de arrenslee!", "na": 0},
+		{"wie": ["dorpeling_vrouw", "bakker", "koster"].pick_random(), "doet": "zwaait", "tekst": "Goede reis!", "na": 1},
 	]

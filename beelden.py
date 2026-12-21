@@ -538,6 +538,34 @@ Every part is vertical and upright. Background: one plain, flat, pure magenta co
 no shadows, no ground. No text, no numbers, no labels, no lines connecting the parts."""
 
 
+SLEE_VEL = """Cut-out animation parts sheet for a 2D side-view animation of a horse pulling a Christmas sleigh, painted in
+exactly the same hand-painted vintage Christmas card style as the reference image. Everything seen exactly from the
+SIDE, the horse facing RIGHT. Draw SEPARATE parts, all at the SAME scale as if assembled, in ONE horizontal row, left
+to right in EXACTLY this order, with wide empty space between the parts so that no part touches another:
+1. the sleigh: a red and gold wooden Christmas sleigh with curled runners, with a cheerful driver in a winter coat,
+   hat and scarf sitting in it holding the reins; two wooden shafts stick out to the right, towards where the horse goes;
+2. the horse's body WITHOUT legs: head, neck, mane, body and tail, with a red harness and small golden bells,
+   facing right;
+3. the front near leg, straight and vertical, with hoof;
+4. the front far leg, straight and vertical, with hoof, slightly darker;
+5. the hind near leg, straight and vertical, with hoof;
+6. the hind far leg, straight and vertical, with hoof, slightly darker.
+Background: one plain, flat, pure magenta colour (#FF00FF) everywhere, no shadows, no ground, no snow.
+No text, no numbers, no labels."""
+
+
+def slee(a):
+    sl = sleutel()
+    stijl = BEELD / "dorp.png"
+    VELLEN.mkdir(parents=True, exist_ok=True)
+    for poging in range(a.aantal):
+        print(f"arrenslee ({poging + 1}/{a.aantal}) met {a.model}...")
+        for data in vraag(a.model, SLEE_VEL, [stijl], sl, "21:9")[:1]:
+            pad = VELLEN / f"slee_{poging + 1}.png"
+            pad.write_bytes(data)
+            print("  opgeslagen:", pad.relative_to(ROOT), "->", len(knip_vel(cv2.imread(str(pad)), min_deel=.02)), "delen gevonden")
+
+
 def onderdelen(a):
     sl = sleutel()
     stijl = BEELD / "dorp.png"
@@ -666,6 +694,10 @@ def main():
     pe.add_argument("--model", default=STANDAARD_MODEL)
     pe.set_defaults(f=personages)
     sub.add_parser("knip", help="vellen opnieuw uitknippen").set_defaults(f=knip)
+    sl_ = sub.add_parser("slee", help="onderdelen van paard en arrenslee laten schilderen")
+    sl_.add_argument("--aantal", type=int, default=1)
+    sl_.add_argument("--model", default=STANDAARD_MODEL)
+    sl_.set_defaults(f=slee)
     od = sub.add_parser("onderdelen", help="losse lichaamsdelen voor skeletanimatie laten schilderen")
     od.add_argument("--wie", default="bakker")
     od.add_argument("--aantal", type=int, default=2)

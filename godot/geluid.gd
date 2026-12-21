@@ -7,6 +7,8 @@ var wortel := ""
 var _muziek := AudioStreamPlayer.new()
 var _klok := AudioStreamPlayer.new()
 var _wind := AudioStreamPlayer.new()
+var _bel := AudioStreamPlayer.new()
+var _bel_doel := 0.0
 var _nummers := {}                 # titel -> pad van een afspeelbaar bestand
 var _titel := ""
 var _max_volume := 0.6
@@ -28,7 +30,7 @@ func _ready() -> void:
 			var pad := wortel.path_join(str(n["bron"]))
 			if FileAccess.file_exists(pad):
 				_nummers[n["titel"]] = pad
-	for p in [_muziek, _klok, _wind]:
+	for p in [_muziek, _klok, _wind, _bel]:
 		add_child(p)
 	_muziek.finished.connect(func(): _muziek.play())            # het nummer herhaalt tot de volgende periode
 	var wind := laad_wav(wortel.path_join("godot/geluid/wind.wav"), true)
@@ -36,6 +38,10 @@ func _ready() -> void:
 		_wind.stream = wind
 		_wind.volume_db = linear_to_db(_max_volume * 0.35)
 		_wind.play()
+	var bel := laad_wav(wortel.path_join("godot/geluid/belletjes.wav"), true)
+	if bel:
+		_bel.stream = bel
+		_bel.volume_db = -60.0
 	var k := laad_wav(wortel.path_join("godot/geluid/klok.wav"), false)
 	if k:
 		_klok.stream = k
@@ -62,6 +68,13 @@ func speel(titel: String) -> String:
 	return titel
 
 
+## Sleebelletjes zacht aan of uit (de arrenslee rijdt).
+func belletjes(aan: bool) -> void:
+	_bel_doel = _max_volume * 0.7 if aan else 0.0
+	if aan and _bel.stream and not _bel.playing:
+		_bel.play()
+
+
 func luid(slagen: int) -> void:
 	_slagen = slagen
 	_slag_klok = 0.0
@@ -78,6 +91,12 @@ func _process(delta: float) -> void:
 	if nu["minute"] == 0 and nu["hour"] != _laatste_uur:
 		_laatste_uur = nu["hour"]
 		luid(12 if nu["hour"] % 12 == 0 else nu["hour"] % 12)
+	if _bel.playing:
+		var huidig := db_to_linear(_bel.volume_db)
+		huidig = move_toward(huidig, _bel_doel, delta * 0.5)
+		_bel.volume_db = linear_to_db(maxf(huidig, 0.0001))
+		if _bel_doel == 0.0 and huidig <= 0.001:
+			_bel.stop()
 	if _slagen > 0 and _klok.stream:
 		_slag_klok -= delta
 		if _slag_klok <= 0.0:

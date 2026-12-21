@@ -271,3 +271,70 @@ if __name__ == "__main__":
         voorbeeld(sys.argv[2])
     else:
         print(__doc__)
+
+
+# --- arrenslee: slee + paardenlijf in één stuk, vier losse benen ---------------------------------------------
+
+SLEE_SCHAAL = .3
+
+
+def maak_slee(vel_pad: str, buik: int = 405, staart_tot: int = 635, grond: int = 560,
+              benen_x: tuple = (860, 838, 685, 662)):
+    """Het vel (python beelden.py slee): links de slee met paard (benen worden weggehaald), dan vier benen:
+    voor-dichtbij, voor-ver, achter-dichtbij, achter-ver. Getallen zijn vel-coördinaten; bijstellen kan hier."""
+    vel = cv2.imread(vel_pad)
+    b, g, r = [vel[..., i].astype(np.int16) for i in range(3)]
+    magenta = (r > 150) & (b > 150) & (g < 110) & (np.abs(r - b) < 90)
+    n, lab, st, _ = cv2.connectedComponentsWithStats((~magenta).astype(np.uint8) * 255)
+    delen = sorted([i for i in range(1, n) if st[i, 4] > 2000], key=lambda i: st[i, 0])
+    lijf_i, been_i = delen[0], delen[1:5]
+    map_ = SKELET / "_slee"
+    map_.mkdir(parents=True, exist_ok=True)
+
+    # Lijf: getekende benen onder de buik weg (de staart blijft).
+    x0, y0, w0, h0 = st[lijf_i][:4]
+    lijf = (lab == lijf_i)
+    lijf[buik:, staart_tot:x0 + w0] &= False
+    lijf_rgba = beelden.ontmagenta(vel[y0:y0 + h0, x0:x0 + w0], (lijf[y0:y0 + h0, x0:x0 + w0] * 255).astype(np.uint8))
+    maat = lambda a: (max(1, round(a.shape[1] * SLEE_SCHAAL)), max(1, round(a.shape[0] * SLEE_SCHAAL)))
+    cv2.imwrite(str(map_ / "lijf.png"), beelden.verklein(lijf_rgba, maat(lijf_rgba)))
+
+    rig = {"lijf": "lijf.png", "grond": round((grond - y0) * SLEE_SCHAAL, 1), "benen": []}
+    namen = ["voor_dichtbij", "voor_ver", "achter_dichtbij", "achter_ver"]
+    fasen = [.25, .75, 0.0, .5]                               # stapgang: achter, voor, achter, voor
+    for nr, (i, naam, x) in enumerate(zip(been_i, namen, benen_x)):
+        bx, by, bw, bh = st[i][:4]
+        m = (lab[by:by + bh, bx:bx + bw] == i).astype(np.uint8) * 255
+        rgba = beelden.verklein(beelden.ontmagenta(vel[by:by + bh, bx:bx + bw], m), maat(m))
+        cv2.imwrite(str(map_ / f"{naam}.png"), rgba)
+        draai = [round(rgba.shape[1] / 2, 1), round(rgba.shape[0] * .22, 1)]   # het gewricht: in de dij
+        hoef = grond - bh * .78                                # gewricht zo hoog dat de hoef op de grond staat
+        rig["benen"].append({"naam": naam, "bestand": f"{naam}.png", "anker": draai,
+                             "plek": [round((x - x0) * SLEE_SCHAAL, 1), round((hoef - y0) * SLEE_SCHAAL, 1)],
+                             "fase": fasen[nr], "ver": "ver" in naam})
+    rig["animatie"] = {"been_hoek": 20, "deinen": 1.5}
+    (map_ / "rig.json").write_text(json.dumps(rig, indent=1) + "\n", encoding="utf-8")
+    print("Arrenslee opgeslagen in", map_.relative_to(ROOT))
+
+
+def stand_slee(fase: float, maat=(380, 200)) -> np.ndarray:
+    map_ = SKELET / "_slee"
+    rig = json.loads((map_ / "rig.json").read_text(encoding="utf-8"))
+    doek = np.full((maat[1], maat[0], 3), 235, np.uint8)
+    lijf = cv2.imread(str(map_ / rig["lijf"]), cv2.IMREAD_UNCHANGED)
+    ox, oy = 20, maat[1] - 20 - rig["grond"] - abs(math.cos(2 * fase)) * rig["animatie"]["deinen"]
+    for ver in (True, False):                                  # verre benen eerst, alle benen achter het lijf
+        for b in rig["benen"]:
+            if b["ver"] != ver:
+                continue
+            d = cv2.imread(str(map_ / b["bestand"]), cv2.IMREAD_UNCHANGED)
+            hoek = rig["animatie"]["been_hoek"] * math.sin(fase + b["fase"] * 2 * math.pi)
+            plak(doek, d, b["anker"], (ox + b["plek"][0], oy + b["plek"][1]), hoek)
+    plak(doek, lijf, (0, 0), (ox, oy), 0)
+    return doek
+
+
+def voorbeeld_slee():
+    pad = ROOT / "uitvoer" / "skelet_slee.png"
+    cv2.imwrite(str(pad), np.vstack([np.hstack([stand_slee(f) for f in np.linspace(0, 2 * math.pi, 4, endpoint=False)])]))
+    print("Voorbeeld:", pad.relative_to(ROOT))
