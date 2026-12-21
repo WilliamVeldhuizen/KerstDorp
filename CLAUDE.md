@@ -54,4 +54,4 @@ Het dorp reageert op de klok, op het echte weer (Open-Meteo) en op het aantal ki
 5. Regisseur: `regisseur.py`, het draaiboek en de koppeling met de simulatie.
 6. Geluid en tijdschema: muziek, kerkklok, dag-en-nachtritme.
 
-**Huidige stap: fase 1.**
+**Stand:** `show.py` toont het dorp (stilstaand, met sneeuw, molen en lichtjes). `bridge.py` en `kalibratie.py` staan klaar voor fase 2; de bridge is nog niet met echte hardware getest.
