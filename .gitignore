@@ -30,3 +30,6 @@ huidig_dorp.json
 
 # zelf gemaakt geluid: python geluid_maken.py
 godot/geluid/
+
+# Godot-cache van de 3D-versie
+godot3d/.godot/
