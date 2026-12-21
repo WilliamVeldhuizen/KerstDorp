@@ -17,10 +17,10 @@
   }
  ],
  "molen": {
-  "bestand": "wieken.png",
+  "bestand": "wieken_geschilderd.png",
   "as": [
-   105,
-   222
+   106,
+   219
   ],
   "snelheid": 0.6
  },
@@ -687,6 +687,216 @@
    14,
    15
   ]
+ ],
+ "voorgrond": [
+  {
+   "bestand": "voorgrond/object_1.png",
+   "pos": [
+    301,
+    440
+   ],
+   "voet": 521
+  },
+  {
+   "bestand": "voorgrond/object_2.png",
+   "pos": [
+    330,
+    440
+   ],
+   "voet": 462
+  },
+  {
+   "bestand": "voorgrond/object_3.png",
+   "pos": [
+    359,
+    440
+   ],
+   "voet": 462
+  },
+  {
+   "bestand": "voorgrond/object_4.png",
+   "pos": [
+    91,
+    440
+   ],
+   "voet": 531
+  },
+  {
+   "bestand": "voorgrond/object_5.png",
+   "pos": [
+    120,
+    440
+   ],
+   "voet": 472
+  },
+  {
+   "bestand": "voorgrond/object_6.png",
+   "pos": [
+    149,
+    440
+   ],
+   "voet": 472
+  },
+  {
+   "bestand": "voorgrond/object_7.png",
+   "pos": [
+    541,
+    446
+   ],
+   "voet": 644
+  },
+  {
+   "bestand": "voorgrond/object_8.png",
+   "pos": [
+    687,
+    446
+   ],
+   "voet": 523
+  },
+  {
+   "bestand": "voorgrond/object_9.png",
+   "pos": [
+    899,
+    455
+   ],
+   "voet": 487
+  },
+  {
+   "bestand": "voorgrond/object_10.png",
+   "pos": [
+    841,
+    455
+   ],
+   "voet": 547
+  },
+  {
+   "bestand": "voorgrond/object_11.png",
+   "pos": [
+    870,
+    456
+   ],
+   "voet": 487
+  },
+  {
+   "bestand": "voorgrond/object_12.png",
+   "pos": [
+    479,
+    480
+   ],
+   "voet": 545
+  },
+  {
+   "bestand": "voorgrond/object_13.png",
+   "pos": [
+    1211,
+    482
+   ],
+   "voet": 503
+  },
+  {
+   "bestand": "voorgrond/object_14.png",
+   "pos": [
+    1001,
+    511
+   ],
+   "voet": 604
+  },
+  {
+   "bestand": "voorgrond/object_15.png",
+   "pos": [
+    1030,
+    511
+   ],
+   "voet": 543
+  },
+  {
+   "bestand": "voorgrond/object_16.png",
+   "pos": [
+    1058,
+    511
+   ],
+   "voet": 543
+  },
+  {
+   "bestand": "voorgrond/object_17.png",
+   "pos": [
+    1184,
+    518
+   ],
+   "voet": 578
+  },
+  {
+   "bestand": "voorgrond/object_18.png",
+   "pos": [
+    227,
+    527
+   ],
+   "voet": 656
+  },
+  {
+   "bestand": "voorgrond/object_19.png",
+   "pos": [
+    43,
+    550
+   ],
+   "voet": 579
+  },
+  {
+   "bestand": "voorgrond/object_20.png",
+   "pos": [
+    303,
+    602
+   ],
+   "voet": 654
+  },
+  {
+   "bestand": "voorgrond/object_21.png",
+   "pos": [
+    457,
+    617
+   ],
+   "voet": 693
+  },
+  {
+   "bestand": "voorgrond/object_22.png",
+   "pos": [
+    1167,
+    617
+   ],
+   "voet": 711
+  },
+  {
+   "bestand": "voorgrond/object_23.png",
+   "pos": [
+    740,
+    618
+   ],
+   "voet": 685
+  },
+  {
+   "bestand": "voorgrond/object_24.png",
+   "pos": [
+    378,
+    627
+   ],
+   "voet": 662
+  },
+  {
+   "bestand": "voorgrond/object_25.png",
+   "pos": [
+    1184,
+    634
+   ],
+   "voet": 677
+  },
+  {
+   "bestand": "voorgrond/object_26.png",
+   "pos": [
+    971,
+    641
+   ],
+   "voet": 704
+  }
  ],
  "bron": "20261221_153420_gemini-3.1-flash-image_2.png",
  "personages": {

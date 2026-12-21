@@ -132,12 +132,12 @@ def sleutel() -> str:
     return s
 
 
-def vraag(model: str, prompt: str, beelden: list[Path], sl: str) -> list[bytes]:
+def vraag(model: str, prompt: str, beelden: list[Path], sl: str, verhouding: str = "16:9") -> list[bytes]:
     inhoud = [{"type": "text", "text": prompt}]
     for b in beelden:
         inhoud.append({"type": "image_url",
                        "image_url": {"url": "data:image/png;base64," + base64.b64encode(b.read_bytes()).decode()}})
-    body = {"model": model, "modalities": ["image", "text"], "image_config": {"aspect_ratio": "16:9"},
+    body = {"model": model, "modalities": ["image", "text"], "image_config": {"aspect_ratio": verhouding},
             "messages": [{"role": "user", "content": inhoud}]}
     req = urllib.request.Request(
         "https://openrouter.ai/api/v1/chat/completions", data=json.dumps(body).encode(), method="POST",
@@ -293,6 +293,42 @@ def zonder_rand(beeld: np.ndarray, max_deel=0.15) -> np.ndarray:
     return beeld[min(boven + marge, h - 1):max(onder - marge, 1), min(links + marge, w - 1):max(rechts - marge, 1)]
 
 
+def vind_voorgrond(beeld: np.ndarray) -> list[dict]:
+    """Rechtopstaande dingen op het plein (kraam, boom, lantaarn, ...) als losse plaatjes, zodat personages er
+    achterlangs kunnen lopen. Platte dingen (vijver, lichtplassen, voetsporen) blijven in de vloer."""
+    map_ = BEELD / "voorgrond"
+    if map_.exists():
+        shutil.rmtree(map_)
+    map_.mkdir(parents=True)
+    vloer = beeld[VLOER:]
+    hsv = cv2.cvtColor(vloer, cv2.COLOR_BGR2HSV)
+    _, sat, val = cv2.split(hsv)
+    sneeuw = ((val > 175) & (sat < 70)) | ((val > 200) & (sat < 110))
+    iets = (~sneeuw).astype(np.uint8) * 255
+    iets = cv2.morphologyEx(iets, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    iets = cv2.morphologyEx(iets, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(iets)
+    uit = []
+    for i in range(1, n):
+        x, y, w, h, opp = st[i]
+        if opp < 60 or (h < .45 * w and h < 60):           # te klein of plat
+            continue
+        if val[lab == i].mean() > 185:                        # licht ijs of glans, geen voorwerp
+            continue
+        m = 8                                                 # marge om het object heen
+        x0, y0, x1, y1 = max(0, x - m), max(0, y - m), min(W, x + w + m), min(H - VLOER, y + h + m)
+        masker = (lab[y0:y1, x0:x1] == i).astype(np.uint8) * 255
+        masker = cv2.morphologyEx(masker, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))  # luifelbanen dicht
+        vul = masker.copy()                                   # gaten binnenin dicht
+        cv2.floodFill(vul, np.zeros((vul.shape[0] + 2, vul.shape[1] + 2), np.uint8), (0, 0), 255)
+        masker = masker | cv2.bitwise_not(vul)
+        masker = cv2.GaussianBlur(cv2.dilate(masker, np.ones((3, 3), np.uint8)), (3, 3), 0)
+        naam = f"voorgrond/object_{len(uit) + 1}.png"
+        cv2.imwrite(str(BEELD / naam), np.dstack([vloer[y0:y1, x0:x1], masker]))
+        uit.append({"bestand": naam, "pos": [int(x0), int(VLOER + y0)], "voet": int(VLOER + y + h)})
+    return uit
+
+
 def kies(a):
     bron = Path(a.bestand)
     beeld = cv2.resize(zonder_rand(cv2.imread(str(bron))), (W, H), interpolation=cv2.INTER_AREA)
@@ -314,13 +350,18 @@ def kies(a):
             opzet.pop(sleutel_, None)
         opzet["lichten"] = lichten
     opzet["ramen"] = ramen
+    if "molen" in opzet and (BEELD / "wieken_geschilderd.png").exists():
+        opzet["molen"]["bestand"] = "wieken_geschilderd.png"
+    opzet["voorgrond"] = vind_voorgrond(beeld)
     opzet["bron"] = bron.name
     oud = json.loads((BEELD / "opzet.json").read_text(encoding="utf-8")) if (BEELD / "opzet.json").exists() else {}
     if "personages" in oud:
         opzet["personages"] = oud["personages"]
+    if "molen" in opzet and "molen" in oud and meta.get("bouwtekening"):
+        opzet["molen"]["as"] = oud["molen"]["as"]           # met de hand bijgestelde draaias bewaren
     (BEELD / "opzet.json").write_text(json.dumps(opzet, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{bron.name} ({meta.get('thema', 'hollands')}) staat nu in godot/beeld/: {len(ramen)} ramen, "
-          f"{len(lichten)} lichtpunten gevonden. Start de show opnieuw: godot --path godot -- --venster")
+          f"{len(lichten)} lichtpunten, {len(opzet['voorgrond'])} voorwerpen gevonden. Start de show opnieuw: godot --path godot -- --venster")
 
 
 def terug(a):
@@ -329,6 +370,48 @@ def terug(a):
     for naam in ("achterwand.png", "vloer.png", "opzet.json"):
         shutil.copy2(VECTOR / naam, BEELD / naam)
     print("Het vectordorp staat weer in godot/beeld/.")
+
+
+# --- molenwieken ----------------------------------------------------------------------------------------
+
+WIEKEN = """Painted windmill sails for an animated Dutch windmill, in exactly the same hand-painted vintage Christmas card
+style as the reference image. Four sails in a perfect plus-shaped cross around one round wooden hub, seen exactly
+from the front, symmetric, every sail the same length. Each sail is a long wooden lattice frame like a ladder, with a
+little furled canvas and a little snow on it, in warm weathered wood colours. The hub is exactly in the centre of the
+image and the sails nearly reach the edges. Background: one plain, flat, pure magenta colour (#FF00FF) everywhere.
+Nothing else: no mill body, no tower, no sky, no ground, no shadow, no text."""
+
+
+def wieken(a):
+    sl = sleutel()
+    stijl = BEELD / "dorp.png"
+    if not stijl.exists():
+        raise SystemExit("Kies eerst een geschilderd dorp: dat is het stijlvoorbeeld.")
+    VELLEN.mkdir(parents=True, exist_ok=True)
+    print(f"molenwieken met {a.model}...")
+    for data in vraag(a.model, WIEKEN, [stijl], sl, "1:1")[:1]:
+        (VELLEN / "_wieken.png").write_bytes(data)
+    knip_wieken()
+
+
+def knip_wieken(diameter: int = 300):
+    vel = cv2.imread(str(VELLEN / "_wieken.png"))
+    figuren = knip_vel(vel)
+    if not figuren:
+        raise SystemExit("Geen wieken gevonden in het vel.")
+    f = max(figuren, key=lambda x: x.shape[0] * x.shape[1])      # de wieken hangen aan de naaf aan elkaar
+    h, w = f.shape[:2]
+    zijde = max(h, w)
+    vierkant = np.zeros((zijde, zijde, 4), np.uint8)              # midden van het vierkant = de naaf
+    vierkant[(zijde - h) // 2:(zijde - h) // 2 + h, (zijde - w) // 2:(zijde - w) // 2 + w] = f
+    vierkant = ontmagenta(verklein(vierkant, (diameter, diameter))[..., :3], verklein(vierkant, (diameter, diameter))[..., 3])
+    cv2.imwrite(str(BEELD / "wieken_geschilderd.png"), vierkant)
+    opzet_pad = BEELD / "opzet.json"
+    opzet = json.loads(opzet_pad.read_text(encoding="utf-8"))
+    if "molen" in opzet:
+        opzet["molen"]["bestand"] = "wieken_geschilderd.png"
+        opzet_pad.write_text(json.dumps(opzet, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print("Geschilderde wieken staan in godot/beeld/wieken_geschilderd.png.")
 
 
 # --- personages ----------------------------------------------------------------------------------------
@@ -366,13 +449,35 @@ def knip_vel(vel: np.ndarray) -> list[np.ndarray]:
             continue
         stuk = (labels[y:y + h, x:x + w] == i).astype(np.uint8) * 255
         stuk = cv2.erode(stuk, np.ones((2, 2), np.uint8))
-        rgb = vel[y:y + h, x:x + w].copy()
-        # magenta waas aan de randen wegwerken
-        rand = cv2.dilate(255 - stuk, np.ones((5, 5), np.uint8)) & stuk
-        rgb[rand > 0, 0] = np.minimum(rgb[rand > 0, 0], rgb[rand > 0, 1])
-        rgb[rand > 0, 2] = np.minimum(rgb[rand > 0, 2], rgb[rand > 0, 1] + 30)
-        figuren.append(np.dstack([rgb, cv2.GaussianBlur(stuk, (3, 3), 0)]))
+        figuren.append(ontmagenta(vel[y:y + h, x:x + w], cv2.GaussianBlur(stuk, (3, 3), 0)))
     return figuren
+
+
+def ontmagenta(rgb: np.ndarray, alfa: np.ndarray) -> np.ndarray:
+    """Magenta uit de randen halen en de doorzichtige pixels een kleur van hun buren geven,
+    zodat verkleinen en filteren (ook in Godot) geen roze waas geeft."""
+    rgb = rgb.astype(np.float32)
+    b, g, r = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    teveel = np.clip(np.minimum(r, b) - g, 0, None)           # hoeveel magenta erin zit
+    rgb[..., 0] -= teveel
+    rgb[..., 2] -= teveel
+    a = alfa.astype(np.float32) / 255
+    a = a * (1 - np.clip(teveel / 255 * 1.5, 0, 1))           # sterk magenta randpixels doorzichtiger
+    teller = cv2.GaussianBlur(rgb * a[..., None], (0, 0), 4)
+    noemer = cv2.GaussianBlur(a, (0, 0), 4)[..., None]
+    buren = teller / np.maximum(noemer, 1e-4)
+    rgb = np.where(a[..., None] < 0.05, buren, rgb)
+    return np.dstack([np.clip(rgb, 0, 255), np.clip(a * 255, 0, 255)]).astype(np.uint8)
+
+
+def verklein(rgba: np.ndarray, maat: tuple[int, int]) -> np.ndarray:
+    """Verkleinen met voorvermenigvuldigde alfa: geen gekleurde randen."""
+    f = rgba.astype(np.float32)
+    a = f[..., 3:] / 255
+    klein = cv2.resize(np.dstack([f[..., :3] * a, a * 255]), maat, interpolation=cv2.INTER_AREA)
+    ka = klein[..., 3:] / 255
+    rgb = klein[..., :3] / np.maximum(ka, 1e-4)
+    return np.dstack([np.clip(rgb, 0, 255), klein[..., 3:]]).astype(np.uint8)
 
 
 def knip(a=None):
@@ -418,6 +523,9 @@ def main():
     pe.add_argument("--model", default=STANDAARD_MODEL)
     pe.set_defaults(f=personages)
     sub.add_parser("knip", help="vellen opnieuw uitknippen").set_defaults(f=knip)
+    wi = sub.add_parser("wieken", help="geschilderde molenwieken laten maken")
+    wi.add_argument("--model", default=STANDAARD_MODEL)
+    wi.set_defaults(f=wieken)
     sub.add_parser("referentie", help="alleen de bouwtekening maken").set_defaults(f=lambda a: print(referentie()))
     a = p.parse_args()
     a.f(a)

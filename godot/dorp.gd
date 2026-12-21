@@ -115,7 +115,18 @@ func _ready() -> void:
 	for l in opzet.get("lichten", []):
 		_lichten.append([gloed_sprite(gloed, Vector2(l[0], l[1]), float(l[2]), Color(1.0, 0.75, 0.4)), randf() * TAU, randf_range(0.25, 0.45)])
 
-	_maak_personages(map, opzet.get("personages", {}))
+	# Het plein: voorwerpen en personages samen, gesorteerd op waar hun voeten staan.
+	var plein := Node2D.new()
+	plein.y_sort_enabled = true
+	add_child(plein)
+	for v in opzet.get("voorgrond", []):
+		var s := Sprite2D.new()
+		s.texture = laad_textuur(map + v["bestand"])
+		s.centered = false
+		s.position = Vector2(v["pos"][0], v["voet"])
+		s.offset = Vector2(0, v["pos"][1] - v["voet"])
+		plein.add_child(s)
+	_maak_personages(map, opzet.get("personages", {}), plein)
 
 	maak_sneeuw(220, 1.0, 2.2, 22.0, 45.0, Color(0.92, 0.94, 1.0))   # voorgrond: groot en snel
 	maak_sneeuw(260, 0.6, 1.2, 12.0, 25.0, Color(0.75, 0.79, 0.88))  # achtergrond: klein en traag
@@ -137,7 +148,7 @@ func _process(delta: float) -> void:
 	_punten.queue_redraw()
 
 
-func _maak_personages(map: String, cfg: Dictionary) -> void:
+func _maak_personages(map: String, cfg: Dictionary, plein: Node2D) -> void:
 	var figuren: Dictionary = cfg.get("figuren", {})
 	var soorten: Array = []
 	for naam in figuren:
@@ -150,9 +161,6 @@ func _maak_personages(map: String, cfg: Dictionary) -> void:
 			soorten.append(poses)
 	if soorten.is_empty():
 		return
-	var plein := Node2D.new()
-	plein.y_sort_enabled = true                # wie verder naar voren staat, staat ervoor
-	add_child(plein)
 	for i in int(cfg.get("aantal", 14)):
 		var l := Loper.new()
 		l.poses = soorten[i % soorten.size()]
