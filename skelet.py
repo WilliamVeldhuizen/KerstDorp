@@ -103,28 +103,64 @@ def kies_vel(naam: str) -> str | None:
     return beste
 
 
+def heeft_voet(deel: np.ndarray) -> bool:
+    """Steekt er onderaan een schoen uit? De onderste rijen zijn dan duidelijk breder dan het been erboven."""
+    d = dekking(deel)
+    ys = np.nonzero(d.any(1))[0]
+    h = ys[-1] - ys[0]
+    def breedte(a, b):
+        xs = np.nonzero(d[ys[0] + int(h * a): ys[0] + int(h * b) + 1].any(0))[0]
+        return int(np.ptp(xs)) + 1 if len(xs) else 0
+    return breedte(.88, 1.0) > 1.25 * breedte(.45, .65)
+
+
+def kies_benen(stukken: list[np.ndarray]) -> list[tuple]:
+    """Per been (voor, achter): (heel been, None) of (bovenbeen, onderbeen met voet)."""
+    langste = max(d.shape[0] for d in stukken)
+    paren = [stukken[i:i + 2] for i in range(0, len(stukken) - 1, 2)][:2]
+    if len(paren) < 2:                                       # maar drie stukken: twee benen eruit kiezen
+        voeten = [d for d in stukken if heeft_voet(d)] or stukken
+        voeten = sorted(voeten, key=lambda d: -d.shape[0])
+        return [(voeten[0], None), (voeten[min(1, len(voeten) - 1)], None)]
+    uit = []
+    for a, b in paren:
+        va, vb = heeft_voet(a), heeft_voet(b)
+        if va and vb:
+            uit.append((max(a, b, key=lambda d: d.shape[0]), None))
+        elif va or vb:
+            voet, ander = (a, b) if va else (b, a)
+            if voet.shape[0] >= .8 * langste:                # lang stuk met voet: een heel been
+                uit.append((voet, None))
+            else:                                            # bovenbeen + onderbeen: een knie
+                uit.append((ander, voet))
+        else:
+            uit.append((max(a, b, key=lambda d: d.shape[0]), None))
+    return uit
+
+
 def maak(naam: str, vel_pad: str, kijkt: str | None = None):
     vel = cv2.imread(vel_pad)
     delen = beelden.knip_vel(vel, min_deel=.02)
     if len(delen) < 6:
         raise SystemExit(f"Maar {len(delen)} onderdelen gevonden; er zijn er minstens 6 nodig.")
     hoofd, romp, arm_voor, arm_achter = delen[:4]
-    benen = delen[4:]
-    if len(benen) >= 4:                                    # per been het langste stuk
-        been_voor = max(benen[0:2], key=lambda d: d.shape[0])
-        been_achter = max(benen[2:4], key=lambda d: d.shape[0])
-    else:
-        been_voor, been_achter = benen[0], benen[1]
+    (been_voor, onder_voor), (been_achter, onder_achter) = kies_benen(delen[4:])
     if kijkt is None:
         kijkt = "rechts" if gezicht_rechts(hoofd) else "links"
     stukken = {"hoofd": hoofd, "romp": romp, "arm_voor": arm_voor, "arm_achter": arm_achter,
                "been_voor": been_voor, "been_achter": been_achter}
-    for b in ("been_voor", "been_achter"):                 # voeten dezelfde kant op als het gezicht
-        if neus_rechts(stukken[b]) != (kijkt == "rechts"):
+    if onder_voor is not None:
+        stukken["onderbeen_voor"] = onder_voor
+    if onder_achter is not None:
+        stukken["onderbeen_achter"] = onder_achter
+    for b in ("been_voor", "been_achter", "onderbeen_voor", "onderbeen_achter"):   # voeten naar voren
+        if b in stukken and heeft_voet(stukken[b]) and neus_rechts(stukken[b]) != (kijkt == "rechts"):
             stukken[b] = stukken[b][:, ::-1].copy()
 
     # Schaal: romp tot halverwege plus een been is ongeveer de hele pop zonder hoofd.
-    hr, hb, hh = romp.shape[0], max(been_voor.shape[0], been_achter.shape[0]), hoofd.shape[0]
+    beenlengte = lambda kant: stukken[f"been_{kant}"].shape[0] * (.92 if f"onderbeen_{kant}" in stukken else 1) + \
+        (stukken[f"onderbeen_{kant}"].shape[0] if f"onderbeen_{kant}" in stukken else 0)
+    hr, hb, hh = romp.shape[0], max(beenlengte("voor"), beenlengte("achter")), hoofd.shape[0]
     schaal = HOOGTE / (hh * .8 + hr * .6 + hb)
     map_ = SKELET / naam
     map_.mkdir(parents=True, exist_ok=True)
@@ -134,6 +170,11 @@ def maak(naam: str, vel_pad: str, kijkt: str | None = None):
         cv2.imwrite(str(map_ / f"{n}.png"), klein)
         anker = kin(klein) if n == "hoofd" else (bovenmidden(klein, .06) if n.startswith("arm") else bovenmidden(klein))
         rig["delen"][n] = {"bestand": f"{n}.png", "anker": [round(anker[0], 1), round(anker[1], 1)]}
+        if n.startswith("been_") and f"onder{n}" in stukken:  # knie: onderaan het bovenbeen, iets erin
+            dk = dekking(klein)
+            ys = np.nonzero(dk.any(1))[0]
+            y = int(ys[-1] - (ys[-1] - ys[0]) * .08)
+            rig["delen"][n]["knie"] = [round(float(np.nonzero(dk[y])[0].mean()), 1), float(y)]
 
     # Gewrichten op de romp (in rompcoördinaten, linksboven = 0,0).
     r = cv2.imread(str(map_ / "romp.png"), cv2.IMREAD_UNCHANGED)
@@ -156,7 +197,7 @@ def maak(naam: str, vel_pad: str, kijkt: str | None = None):
     }
     h = cv2.imread(str(map_ / "hoofd.png"), cv2.IMREAD_UNCHANGED)
     rig["hoofd_achter_romp"] = bool(rig["delen"]["hoofd"]["anker"][1] < h.shape[0] * .85)
-    rig["animatie"] = {"been_hoek": 22, "arm_hoek": 16, "arm_voor_hoek": 16, "deinen": 2.0}
+    rig["animatie"] = {"been_hoek": 22, "arm_hoek": 16, "arm_voor_hoek": 16, "deinen": 2.0, "knie_hoek": 28}
     (map_ / "rig.json").write_text(json.dumps(rig, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"Pop {naam}: {len(delen)} onderdelen gevonden, opgeslagen in {map_.relative_to(ROOT)}")
 
@@ -196,6 +237,15 @@ def stand(naam: str, fase: float, maat=(200, 330)):
         volgorde.insert(volgorde.index("romp"), "hoofd")
     for n in volgorde:
         p = plek[n] if n == "romp" else (romp_plek[0] + plek[n][0], romp_plek[1] + plek[n][1])
+        if n.startswith("been_") and "knie" in rig["delen"][n]:
+            # onderbeen eerst (achter het bovenbeen), gedraaid om de knie
+            anker, knie = rig["delen"][n]["anker"], rig["delen"][n]["knie"]
+            r = math.radians(hoeken[n])
+            dx, dy = knie[0] - anker[0], knie[1] - anker[1]
+            kp = (p[0] + dx * math.cos(r) - dy * math.sin(r), p[1] + dx * math.sin(r) + dy * math.cos(r))
+            kant = n.split("_")[1]
+            buig = an.get("knie_hoek", 28) * max(0.0, math.cos(fase) if kant == "voor" else -math.cos(fase))
+            plak(doek, delen["onder" + n], rig["delen"]["onder" + n]["anker"], kp, hoeken[n] + buig)
         plak(doek, delen[n], rig["delen"][n]["anker"], p, hoeken[n])
     return doek
 

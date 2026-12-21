@@ -12,6 +12,9 @@ elke tien minuten wat er gebeurt. Zie `CLAUDE.md` voor de keuzes en het bouwplan
 ## De show (Godot 4)
 
     winget install GodotEngine.GodotEngine           eenmalig
+    .venv\Scripts\python geluid_maken.py              eenmalig: muziek, kerkklok en wind maken
+    .venv\Scripts\python regisseur.py --loop          de AI-regisseur (elke 10 minuten een draaiboek)
+    godot --path godot -- --venster --demo           het verhaal versneld bekijken (met: regisseur.py --loop 120)
     godot --path godot -- --venster                  in een venster
     godot --path godot                               fullscreen op het beamerscherm
 

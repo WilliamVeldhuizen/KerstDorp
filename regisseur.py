@@ -69,7 +69,8 @@ def schema_met_nummers():
     schema = json.loads(SCHEMA)
     schema.pop("$schema", None)            # claude --json-schema kent die verwijzing niet
     scene = json.loads((ROOT / "scene.json").read_text(encoding="utf-8"))
-    titels = [n["titel"] for n in scene.get("muziek", {}).get("nummers", [])]
+    titels = [n["titel"] for n in scene.get("muziek", {}).get("nummers", [])
+              if n.get("bron") and (n["bron"].startswith("spotify:") or (ROOT / n["bron"]).exists())]
     if titels:
         schema["properties"]["nummer"]["enum"] = titels
     return json.dumps(schema, ensure_ascii=False)

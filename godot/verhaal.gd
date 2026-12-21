@@ -149,7 +149,9 @@ func _lees(boek: Dictionary) -> bool:
 		_gebeurtenissen.append(e)
 	_gebeurtenissen.sort_custom(func(a, b): return a["t"] < b["t"])
 	_verhaal.text = str(boek.get("verhaal", ""))
-	_nummer.text = ("♪ " + str(boek["nummer"])) if boek.get("nummer") else ""
+	var geluid := get_tree().get_first_node_in_group("geluid")
+	var klinkt: String = geluid.speel(str(boek.get("nummer", ""))) if geluid else str(boek.get("nummer", ""))
+	_nummer.text = ("♪ " + klinkt) if klinkt != "" else ""
 	_verhaal_klok = 0.0
 	return not _gebeurtenissen.is_empty()
 
@@ -191,6 +193,10 @@ func _voer_uit(g: Dictionary) -> void:
 			pop.doe("roepen", 2.0)
 		"gaat_naar_huis":
 			pop.ga_naar_huis()
+		"klok_luiden":
+			var geluid := get_tree().get_first_node_in_group("geluid")
+			if geluid:
+				geluid.luid(3)
 	if tekst != "":
 		_ballon(pop, tekst)
 
@@ -235,7 +241,9 @@ func _bedenk() -> Dictionary:
 			e["tijd"] = "00:%02d" % mini(t + int(e.get("na", 0)), 9)
 			g.append(e)
 		t += 3
-	var nummer: String = NUMMERS.pick_random()
+	var geluid := get_tree().get_first_node_in_group("geluid")
+	var lijst: Array = geluid.beschikbaar() if geluid and not geluid.beschikbaar().is_empty() else NUMMERS
+	var nummer: String = lijst.pick_random()
 	return {"periode": "00:00-00:10", "verhaal": VERHALEN.pick_random(), "nummer": nummer, "gebeurtenissen": g}
 
 
@@ -262,7 +270,8 @@ func _scene_koor() -> Array:
 
 
 func _scene_liedje() -> Array:
-	var nummer: String = NUMMERS.pick_random()
+	var geluid := get_tree().get_first_node_in_group("geluid")
+	var nummer: String = (geluid.beschikbaar() if geluid and not geluid.beschikbaar().is_empty() else NUMMERS).pick_random()
 	return [
 		{"wie": "draaiorgelman", "doet": "speelt", "waar": "plein", "tekst": "Daar komt " + nummer + "!"},
 		{"wie": ["smid", "molenaar"].pick_random(), "doet": "zucht", "tekst": "Alweer " + nummer + "?", "na": 1},
@@ -273,7 +282,8 @@ func _scene_liedje() -> Array:
 func _scene_groet() -> Array:
 	var a: String = ZINNEN.keys().pick_random()
 	return [
-		{"wie": a, "doet": "zwaait", "tekst": _zin(a)},
+		{"wie": "koster", "doet": "klok_luiden", "tekst": "Hoor de klok!"},
+		{"wie": a, "doet": "zwaait", "tekst": _zin(a), "na": 1},
 		{"wie": "koster", "doet": "zwaait", "tekst": "Fijne kerstdagen!", "na": 1},
 	]
 

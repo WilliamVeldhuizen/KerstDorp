@@ -36,9 +36,7 @@ func _ready() -> void:
 	var delen: Dictionary = _rig["delen"]
 	var g: Dictionary = _rig["gewrichten"]
 	var romp_anker: Array = delen["romp"]["anker"]
-	var been: Dictionary = delen["been_voor"]
-	var been_tex := _textuur(been["bestand"])
-	_beenlengte = been_tex.get_height() - float(been["anker"][1])
+	_beenlengte = maxf(_lengte_been(delen, "voor"), _lengte_been(delen, "achter"))
 
 	# De pop opbouwen met de voeten op (0, 0): romp linksboven op (-breedte/2, -(heup + been)).
 	var romp_tex := _textuur(delen["romp"]["bestand"])
@@ -67,10 +65,32 @@ func _ready() -> void:
 		scharnier.add_child(s)
 		_lichaam.add_child(scharnier)
 		_scharnier[n] = scharnier
+		# Been met knie: het onderbeen hangt aan de knie en draait mee, achter het bovenbeen.
+		if n.begins_with("been_") and delen[n].has("knie") and delen.has("onder" + n):
+			var knie := Node2D.new()
+			knie.position = Vector2(delen[n]["knie"][0], delen[n]["knie"][1]) - Vector2(delen[n]["anker"][0], delen[n]["anker"][1])
+			var o := Sprite2D.new()
+			o.texture = _textuur(delen["onder" + n]["bestand"])
+			o.centered = false
+			o.offset = -Vector2(delen["onder" + n]["anker"][0], delen["onder" + n]["anker"][1])
+			knie.add_child(o)
+			scharnier.add_child(knie)
+			scharnier.move_child(knie, 0)
+			_scharnier["knie_" + n.trim_prefix("been_")] = knie
 	_richting = 1.0 if randf() < 0.5 else -1.0
 	_draai = _richting
 	_duur = randf_range(1.0, 6.0)
 	_zet_schaal()
+
+
+## Van heup tot voetzool: een heel been, of bovenbeen tot de knie plus het onderbeen.
+func _lengte_been(delen: Dictionary, kant: String) -> float:
+	var been: Dictionary = delen["been_" + kant]
+	var anker := float(been["anker"][1])
+	if been.has("knie") and delen.has("onderbeen_" + kant):
+		var onder: Dictionary = delen["onderbeen_" + kant]
+		return float(been["knie"][1]) - anker + _textuur(onder["bestand"]).get_height() - float(onder["anker"][1])
+	return _textuur(been["bestand"]).get_height() - anker
 
 
 func _textuur(bestand: String) -> Texture2D:
@@ -180,6 +200,12 @@ func _beweeg() -> void:
 	var been := float(_anim.get("been_hoek", 22.0))
 	_scharnier["been_voor"].rotation_degrees = been * f
 	_scharnier["been_achter"].rotation_degrees = -been * f
+	# Knie buigt als het been naar voren zwaait.
+	var knie := float(_anim.get("knie_hoek", 28.0))
+	if _scharnier.has("knie_voor"):
+		_scharnier["knie_voor"].rotation_degrees = knie * maxf(0.0, cos(_fase))
+	if _scharnier.has("knie_achter"):
+		_scharnier["knie_achter"].rotation_degrees = knie * maxf(0.0, -cos(_fase))
 	_scharnier["arm_voor"].rotation_degrees = -float(_anim.get("arm_voor_hoek", 16.0)) * f
 	_scharnier["arm_achter"].rotation_degrees = float(_anim.get("arm_hoek", 16.0)) * f
 	_scharnier["hoofd"].rotation_degrees = 2.0 * sin(2.0 * _fase) + 1.5 * sin(_klok * 0.7)

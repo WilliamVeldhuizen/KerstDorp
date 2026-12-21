@@ -39,7 +39,7 @@
   "been_achter": {
    "bestand": "been_achter.png",
    "anker": [
-    11.0,
+    13.0,
     4.0
    ]
   }
@@ -71,6 +71,7 @@
   "been_hoek": 22,
   "arm_hoek": 16,
   "arm_voor_hoek": 16,
-  "deinen": 2.0
+  "deinen": 2.0,
+  "knie_hoek": 28
  }
 }

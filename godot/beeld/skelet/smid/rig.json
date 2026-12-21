@@ -32,7 +32,7 @@
   "been_voor": {
    "bestand": "been_voor.png",
    "anker": [
-    10.5,
+    18.5,
     2.0
    ]
   },
@@ -71,6 +71,7 @@
   "been_hoek": 22,
   "arm_hoek": 16,
   "arm_voor_hoek": 16,
-  "deinen": 2.0
+  "deinen": 2.0,
+  "knie_hoek": 28
  }
 }

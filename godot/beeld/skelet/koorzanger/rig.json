@@ -39,7 +39,7 @@
   "been_achter": {
    "bestand": "been_achter.png",
    "anker": [
-    12.5,
+    15.0,
     4.0
    ]
   }
@@ -59,11 +59,11 @@
   ],
   "heup_voor": [
    29.6,
-   64.0
+   65.0
   ],
   "heup_achter": [
    24.4,
-   64.0
+   65.0
   ]
  },
  "hoofd_achter_romp": false,
@@ -71,6 +71,7 @@
   "been_hoek": 22,
   "arm_hoek": 16,
   "arm_voor_hoek": 16,
-  "deinen": 2.0
+  "deinen": 2.0,
+  "knie_hoek": 28
  }
 }

@@ -27,3 +27,6 @@ uitvoer/*
 !uitvoer/beelden/
 draaiboek.json
 huidig_dorp.json
+
+# zelf gemaakt geluid: python geluid_maken.py
+godot/geluid/

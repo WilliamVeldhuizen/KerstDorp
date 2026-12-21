@@ -51,6 +51,9 @@ func _ready() -> void:
 		_dorpen.append(dorpen_map + m + "/")
 	if _dorpen.is_empty():
 		_dorpen = [""]                              # geen dorpen klaargezet: het gekozen dorp in godot/beeld/
+	var geluid := preload("res://geluid.gd").new()
+	geluid.wortel = _wortel
+	add_child(geluid)
 	_laad_dorp(int(_args.get("dorp", 1)) - 1)
 
 	var beeld := TextureRect.new()

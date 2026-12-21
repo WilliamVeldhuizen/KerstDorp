@@ -4,66 +4,77 @@
   "hoofd": {
    "bestand": "hoofd.png",
    "anker": [
-    23.5,
-    53.0
+    20.0,
+    46.0
    ]
   },
   "romp": {
    "bestand": "romp.png",
    "anker": [
-    18.0,
+    15.0,
     3.0
    ]
   },
   "arm_voor": {
    "bestand": "arm_voor.png",
    "anker": [
-    14.0,
-    6.0
+    12.0,
+    5.0
    ]
   },
   "arm_achter": {
    "bestand": "arm_achter.png",
    "anker": [
-    6.5,
-    6.0
+    6.0,
+    5.0
    ]
   },
   "been_voor": {
    "bestand": "been_voor.png",
    "anker": [
-    11.5,
-    4.0
+    12.5,
+    3.0
+   ],
+   "knie": [
+    12.5,
+    80.0
    ]
   },
   "been_achter": {
    "bestand": "been_achter.png",
    "anker": [
-    14.5,
-    4.0
+    12.5,
+    3.0
+   ]
+  },
+  "onderbeen_voor": {
+   "bestand": "onderbeen_voor.png",
+   "anker": [
+    7.5,
+    2.0
    ]
   }
  },
  "gewrichten": {
   "hals": [
-   18.0,
+   15.0,
    3.0
   ],
   "schouder_voor": [
-   24.2,
-   11.0
+   20.3,
+   9.0
   ],
   "schouder_achter": [
-   19.8,
-   11.0
+   16.7,
+   9.0
   ],
   "heup_voor": [
-   30.6,
-   51.0
+   25.1,
+   43.0
   ],
   "heup_achter": [
-   24.4,
-   51.0
+   19.9,
+   43.0
   ]
  },
  "hoofd_achter_romp": false,
@@ -71,6 +82,7 @@
   "been_hoek": 22,
   "arm_hoek": 16,
   "arm_voor_hoek": 16,
-  "deinen": 2.0
+  "deinen": 2.0,
+  "knie_hoek": 28
  }
 }
