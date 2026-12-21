@@ -20,3 +20,8 @@ impressies/vensterbank_foto.jpg
 
 # Godot-cache
 godot/.godot/
+
+# gegenereerde dorpen en personagevellen wel bewaren (kosten geld, ook op de laptop nodig)
+!uitvoer/
+uitvoer/*
+!uitvoer/beelden/

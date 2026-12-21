@@ -688,5 +688,26 @@
    15
   ]
  ],
- "bron": "20261221_153420_gemini-3.1-flash-image_2.png"
+ "bron": "20261221_153420_gemini-3.1-flash-image_2.png",
+ "personages": {
+  "aantal": 14,
+  "hoogte": [
+   34,
+   54
+  ],
+  "figuren": {
+   "bakker": 4,
+   "dorpeling_man": 4,
+   "dorpeling_vrouw": 4,
+   "draaiorgelman": 4,
+   "herbergier": 4,
+   "kind": 4,
+   "koorzanger": 4,
+   "koster": 4,
+   "marktkoopman": 4,
+   "molenaar": 4,
+   "schaatser": 4,
+   "smid": 4
+  }
+ }
 }

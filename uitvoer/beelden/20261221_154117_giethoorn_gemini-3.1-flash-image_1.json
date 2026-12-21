@@ -1,0 +1,6 @@
+{
+ "thema": "giethoorn",
+ "model": "google/gemini-3.1-flash-image",
+ "bouwtekening": false,
+ "prompt": "A Dutch water village: thatched-roof farmhouses with green shutters, arched wooden footbridges over frozen canals, small wooden punts frozen in the ice, lanterns on the bridges.\n\nHand-painted, nostalgic Christmas scene in the style of a classic vintage Christmas card: warm gouache and\noil paint, visible soft brush strokes, rich saturated colours, cosy golden window light, crisp white snow.\n\nRules, because this image is projected by a projector onto white paper on a window sill:\n- Wide 16:9 view. The upper 61% of the image is the back wall: a row of buildings standing on a straight, horizontal\n  ground line at exactly 61% of the image height, with the night sky above them. The lower 39% is a flat, open snowy\n  village square seen from slightly above, with a few objects spread out on it.\n- The night sky stays very dark, almost black, with a few small stars.\n- The square stays bright: light snow that reflects a lot of light.\n- No people, no text, no letters, no signatures, no frame, no border, no falling snowflakes (all added separately).\n"
+}

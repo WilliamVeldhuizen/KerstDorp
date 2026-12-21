@@ -180,6 +180,27 @@ def referentie() -> Path:
     return pad
 
 
+SJABLOON_TEKST = """The attached image is ONLY a layout guide, not a picture to copy: the dark top area is the night sky, the
+grey band is where the row of buildings stands (their roofs and towers may rise up into the sky), the sharp line at
+61% of the height is the ground line on which every building stands, and the white lower part is the flat village
+square. Paint the described village in that layout, filling the whole image edge to edge: no frame, no border,
+no window frame, no white margin around the picture."""
+
+
+def sjabloon() -> Path:
+    """Compositiegids voor vrije thema's: lucht, gevelstrook, grondlijn op 61%, wit plein."""
+    UIT.mkdir(parents=True, exist_ok=True)
+    pad = UIT / "sjabloon.png"
+    b = np.zeros((H, W, 3), np.uint8)
+    for y in range(VLOER):                                  # donkere lucht, iets lichter naar de horizon
+        b[y] = (40 + 20 * y // VLOER, 18 + 10 * y // VLOER, 10 + 6 * y // VLOER)
+    b[190:VLOER] = (120, 120, 120)                          # strook waar de gevels staan
+    b[VLOER:] = (250, 250, 250)                             # wit plein
+    cv2.line(b, (0, VLOER), (W, VLOER), (0, 0, 0), 3)       # grondlijn
+    cv2.imwrite(str(pad), b)
+    return pad
+
+
 def maak(a):
     sl = sleutel()
     themas = [t for t in THEMAS if t != "hollands"] if a.thema == "alles" else [a.thema]
@@ -192,7 +213,7 @@ def maak(a):
         if t == "hollands":
             prompt, refs = f"{HOLLANDS_REF}\n\n{STIJL}\n\n{REGELS}", [referentie()]
         else:
-            prompt, refs = f"{THEMAS[t][1]}\n\n{STIJL}\n\n{REGELS}", []
+            prompt, refs = f"{THEMAS[t][1]}\n\n{SJABLOON_TEKST}\n\n{STIJL}\n\n{REGELS}", [sjabloon()]
         if a.extra:
             prompt += f"\nExtra wishes: {a.extra}\n"
         for i in range(a.aantal):
@@ -208,7 +229,7 @@ def maak(a):
 
 
 def galerij(a):
-    paden = sorted(p for p in UIT.glob("*.png") if p.name not in ("referentie.png", "galerij.png"))
+    paden = sorted(p for p in UIT.glob("*.png") if p.name not in ("referentie.png", "galerij.png", "sjabloon.png"))
     if not paden:
         raise SystemExit("Nog geen varianten.")
     kol, tw, th = 4, 480, 270
@@ -249,9 +270,32 @@ def vind_lichten(beeld: np.ndarray) -> tuple[list, list]:
     return ramen, lichten
 
 
+def zonder_rand(beeld: np.ndarray, max_deel=0.15) -> np.ndarray:
+    """Een egale rand (wit kader, passe-partout) wegsnijden: buitenste rijen en kolommen met bijna één kleur."""
+    grijs = cv2.cvtColor(beeld, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    h, w = grijs.shape
+
+    def egaal(lijn):
+        return lijn.std() < 10 and lijn.mean() > 170       # licht en vlak: een kader, geen nachtlucht
+
+    boven, onder, links, rechts = 0, h, 0, w
+    while boven < h * max_deel and egaal(grijs[boven, links:rechts]):
+        boven += 1
+    while h - onder < h * max_deel and egaal(grijs[onder - 1, links:rechts]):
+        onder -= 1
+    while links < w * max_deel and egaal(grijs[boven:onder, links]):
+        links += 1
+    while w - rechts < w * max_deel and egaal(grijs[boven:onder, rechts - 1]):
+        rechts -= 1
+    if sum(d >= 4 for d in (boven, h - onder, links, w - rechts)) < 3:
+        return beeld                                        # geen kader rondom (een sneeuwvlakte zit maar aan één kant)
+    marge = 3                                               # ook de zachte overgang van het kader mee
+    return beeld[min(boven + marge, h - 1):max(onder - marge, 1), min(links + marge, w - 1):max(rechts - marge, 1)]
+
+
 def kies(a):
     bron = Path(a.bestand)
-    beeld = cv2.resize(cv2.imread(str(bron)), (W, H), interpolation=cv2.INTER_AREA)
+    beeld = cv2.resize(zonder_rand(cv2.imread(str(bron))), (W, H), interpolation=cv2.INTER_AREA)
     if not VECTOR.exists():                       # het vectordorp één keer bewaren
         VECTOR.mkdir(parents=True)
         for naam in ("achterwand.png", "vloer.png", "opzet.json"):

@@ -1,0 +1,19 @@
+model: google/gemini-3.1-flash-image
+
+Repaint this reference image as a hand-painted, nostalgic Dutch Christmas village scene, in the style of a
+classic vintage Christmas card: warm gouache and oil paint, visible soft brush strokes, rich saturated colours,
+cosy golden window light, crisp white snow.
+
+Keep the composition EXACTLY as in the reference: every building, tower, tree, market stall, lamp post, the pond,
+the barrel organ, the sleigh and the snowman stay at the same position and the same size. Keep the horizon where
+the buildings stand on the ground at exactly 61% of the image height; above it is the back wall with the facades,
+below it is the flat snowy village square seen from above.
+
+Rules, because this image is projected by a projector onto white paper:
+- The night sky stays very dark navy, almost black, with a few small stars.
+- The square stays bright, light snow, so that it reflects a lot of light.
+- No people, no animals except the sleigh horse, no text, no letters, no signatures, no frame, no border.
+- The windmill has NO sails: only the round hub, the sails are added separately later.
+- No falling snowflakes in the image, they are animated separately.
+- Old-Dutch architecture: stepped gables, neck gables, bell gables, a brick church with a slate spire,
+  a thatched farmhouse, a wooden windmill.
