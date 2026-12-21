@@ -23,14 +23,17 @@ Alles draait op de laptop: de show in Godot 4, de rest in Python.
 
 | Bestand | Taak |
 |---|---|
-| `godot/` | De show. `show.gd` rendert het dorp in een eigen laag van 1280x720 en trekt die met `warp.gdshader` per vlak recht volgens `kalibratie.json`. `dorp.gd` bouwt het dorp op uit `godot/beeld/` (lagen, molen, lichtjes volgens `opzet.json`) plus live sneeuw en licht. Start: `godot --path godot -- --venster`. |
-| `beelden.py` | Geschilderde beelden via OpenRouter (standaard `google/gemini-3.1-flash-image`): het vectordorp zonder mensjes en wieken gaat mee als bouwtekening, zodat de compositie gelijk blijft. `maak`, `kies <bestand>`, `terug`. De API-sleutel komt uit een omgevingsvariabele (zie het script). |
-| `show.py` | Testversie in pygame. `--exporteer godot/beeld` schrijft het vectordorp als tijdelijke beelden voor Godot. |
-| `bridge.py` | Beamervenster plus webcam achter een lokale HTTP-API (127.0.0.1:8765), voor kalibratie en lus. |
-| `geluid.py` | Sfeerloop plus gebeurtenisgeluiden (pygame.mixer). |
-| `kalibratie.py` | Webcam en OpenCV: hoeken van de projectievlakken vinden, de kozijnbalk uitsparen, perspectief rechttrekken. |
-| `lus.py` | Webcamfoto beoordelen en `scene.json` bijsturen (alleen tijdens het afstellen). |
-| `regisseur.py` | Roept elke 10 minuten `claude -p` aan met de wereldtoestand en ontvangt een draaiboek volgens `schemas/draaiboek.schema.json`. |
+| `godot/show.gd` | De show (2D). Rendert het dorp in een eigen laag van 1280x720 en trekt die met `warp.gdshader` per vlak recht volgens `kalibratie.json`. Spatie/backspace wisselt van dorp, `--demo` = 5x versneld, `--dorp N`, `--foto x.png --reeks N --elke S` voor schermafdrukken. |
+| `godot/dorp.gd` | Eén dorp uit `godot/beeld/dorpen/<nr>_<thema>/`: beeldlagen, ramen die aan/uit gaan, lichtjes, molen, sneeuw, voorwerpen (kraam, boom) die met personages op hun voeten gesorteerd worden, grondvlakken (`ligt_vrij`, `pad_vrij`, `rijroute`). |
+| `godot/pop.gd`, `slee.gd` | Skeletpoppen (12 personages, knieën waar het vel dat toelaat) en de arrenslee met een paard in stapgang; lopen om grondvlakken heen. |
+| `godot/verhaal.gd` | De regisseur in de show: speelt `draaiboek.json` af (lopen, roepen, zwaaien, klappen, dansen, zingen, naar huis, klok, arrenslee) met tekstballonnen, verhaalregel en nummer; zonder draaiboek eigen scènes plus tussendoortjes. |
+| `godot/geluid.gd` | Muziek per periode, kerkklok elk heel uur, wind, sleebelletjes; huisregels (max. volume, stilte na 23:00). |
+| `beelden.py` | Beelden via OpenRouter (`google/gemini-3.1-flash-image`, ca. $0,07 per beeld): dorpen (`maak --thema`, `galerij`, `kies`, `alle-dorpen`), personagevellen, onderdelenvellen voor skeletten (`onderdelen`, `slee`), molenwieken. Sleutel uit de omgevingsvariabele (zie het script). |
+| `skelet.py` | Van een onderdelenvel een pop met scharnieren (`maak <naam>`), en `maak_slee` voor de arrenslee. |
+| `geluid_maken.py` | Maakt de geluiden zelf (publiek-domein kerstklassiekers als draaiorgel/speeldoos, kerkklok, wind, belletjes) in `godot/geluid/` (niet in git). |
+| `show.py` | Oude testversie in pygame; levert het vectordorp als bouwtekening. |
+| `bridge.py`, `kalibratie.py` | Beamervenster plus webcam achter een lokale HTTP-API, en de kalibratie (wit/zwart, Gray-code, vlakken met RANSAC). Getest met de nepcamera, nog niet met echte hardware. |
+| `regisseur.py` | Roept `claude -p` aan (Sonnet, zonder MCP) met wereldtoestand en huidig dorp (`huidig_dorp.json`, geschreven door de show) en schrijft `draaiboek.json`. `--loop [seconden]`. |
 | `scene.json` | Alle instellingen: welk deel van het dorp op welk vlak komt (`projectie.inhoud`), camera, personages, tijdschema, muziek. |
 | `kalibratie.json` | Uitkomst van de kalibratie: per vlak de hoeken in beamerpixels. Hoort bij één opstelling, staat niet in git. |
 
@@ -61,4 +64,8 @@ Het dorp reageert op de klok, op het echte weer (Open-Meteo) en op het aantal ki
 5. Regisseur: `regisseur.py`, het draaiboek en de koppeling met de simulatie.
 6. Geluid en tijdschema: muziek, kerkklok, dag-en-nachtritme.
 
-**Stand:** de Godot-show draait met tijdelijke vectorbeelden, sneeuw, molen en lichtjes, en past `kalibratie.json` toe (getest met de nepcamera). Volgende: geschilderde beelden en de bridge laten projecteren via Godot in plaats van pygame. De bridge is nog niet met echte hardware getest.
+**Stand (21 december 2026):** fase 4, 5 en 6 draaien in 2D: twintig geschilderde dorpen (de Breestraat in Beverwijk op 1 en 2, Giethoorn op 3 en 4), twaalf skeletpoppen, arrenslee, verhaal met AI-regisseur, ramen aan/uit, zelfgemaakte muziek en geluid. Alles staat in git op `main`.
+
+**Volgende: een 3D-versie in Godot (proefversie eerst).** Reden: de 2D-poppen en platte schilderijen blijven een kijkdoos; William wil iets dat "veel vetter" is. Plan: een Hollands straatje in 3D met gevels die in code gebouwd worden (trap-, hals-, klokgevels), echt licht uit ramen en lantaarns op de sneeuw, gratis geanimeerde 3D-figuren en een paard (CC0, o.a. Quaternius en Kenney; licentie en inhoud controleren bij het ophalen), en een geschilderd nabewerkingsfilter. In 3D kan de show later vanuit het oog van de kijker op de L-vorm (vloer + achterwand) renderen: de 3D-illusie uit fase 3. De 2D-versie blijft bestaan tot de 3D-versie beter is.
+
+Nog open: de beamer aansluiten (USB-C-naar-HDMI-kabel, Goobay 3 m op bol.com, of Miracast proberen), echte muziek (eigen MP3's of Spotify), de bridge via Godot laten projecteren.
