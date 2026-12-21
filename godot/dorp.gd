@@ -10,8 +10,63 @@ var _wieken: Sprite2D
 var _molen_snelheid := 0.6
 var _lantaarns: Array = []   # [Sprite2D, fase]
 var _lampjes: Array = []     # [Sprite2D, fase, kleur, positie]
+var _lichten: Array = []    # [Sprite2D, fase, sterkte]: lichtpunten gevonden in een geschilderd dorp
 var _punten: Punten
 var _plus := CanvasItemMaterial.new()
+const VLOER := 440
+
+
+class Loper extends Sprite2D:
+	## Een personage dat over het plein slentert: lopen, stilstaan, af en toe zwaaien.
+	var poses: Array = []          # [staand, lopen1, lopen2, zwaaien]
+	var snelheid := 22.0
+	var hoogte := [34.0, 54.0]
+	var _doel := 0.0
+	var _toestand := "staan"
+	var _klok := 0.0
+	var _duur := 0.0
+	var _basis_y := 0.0
+
+	func _ready() -> void:
+		centered = false
+		_basis_y = position.y
+		_kies_doel()
+
+	func _kies_doel() -> void:
+		_doel = randf_range(30.0, 1250.0)
+		_basis_y = clampf(_basis_y + randf_range(-25.0, 25.0), VLOER + 30.0, 712.0)
+		_toestand = "lopen"
+		snelheid = randf_range(16.0, 30.0)
+
+	func _zet(nr: int) -> void:
+		var t: Texture2D = poses[min(nr, poses.size() - 1)]
+		texture = t
+		var s := lerpf(hoogte[0], hoogte[1], (_basis_y - VLOER) / (720.0 - VLOER)) / float(poses[0].get_height())
+		scale = Vector2(s, s)
+		offset = Vector2(-t.get_width() / 2.0, -t.get_height())
+
+	func _process(delta: float) -> void:
+		_klok += delta
+		if _toestand == "lopen":
+			var stap := signf(_doel - position.x) * snelheid * delta
+			position.x += stap
+			flip_h = stap > 0.0             # het vel loopt naar links
+			position.y = _basis_y - absf(sin(_klok * 9.0)) * 1.2
+			_zet(1 + int(_klok * 4.5) % 2)
+			if absf(_doel - position.x) < 2.0:
+				_toestand = "zwaaien" if randf() < 0.3 and poses.size() >= 4 else "staan"
+				_duur = randf_range(2.0, 6.0)
+				_klok = 0.0
+				flip_h = false
+		else:
+			position.y = _basis_y
+			if _toestand == "zwaaien":
+				_zet(3 if int(_klok * 2.5) % 2 == 0 else 0)
+			else:
+				_zet(0)
+			if _klok > _duur:
+				_klok = 0.0
+				_kies_doel()
 
 
 class Punten extends Node2D:
@@ -57,6 +112,11 @@ func _ready() -> void:
 	_punten.lampjes = _lampjes
 	add_child(_punten)
 
+	for l in opzet.get("lichten", []):
+		_lichten.append([gloed_sprite(gloed, Vector2(l[0], l[1]), float(l[2]), Color(1.0, 0.75, 0.4)), randf() * TAU, randf_range(0.25, 0.45)])
+
+	_maak_personages(map, opzet.get("personages", {}))
+
 	maak_sneeuw(220, 1.0, 2.2, 22.0, 45.0, Color(0.92, 0.94, 1.0))   # voorgrond: groot en snel
 	maak_sneeuw(260, 0.6, 1.2, 12.0, 25.0, Color(0.75, 0.79, 0.88))  # achtergrond: klein en traag
 
@@ -71,8 +131,34 @@ func _process(delta: float) -> void:
 	for l in _lampjes:
 		var f: float = 0.55 + 0.45 * sin(_tijd * 2.3 + l[1])
 		(l[0] as Sprite2D).modulate.a = 0.25 + 0.4 * f
+	for l in _lichten:
+		(l[0] as Sprite2D).modulate.a = l[2] * (0.85 + 0.15 * sin(_tijd * 5.0 + l[1]) * sin(_tijd * 2.3 + l[1] * 2.0))
 	_punten.tijd = _tijd
 	_punten.queue_redraw()
+
+
+func _maak_personages(map: String, cfg: Dictionary) -> void:
+	var figuren: Dictionary = cfg.get("figuren", {})
+	var soorten: Array = []
+	for naam in figuren:
+		var poses: Array = []
+		for i in range(1, int(figuren[naam]) + 1):
+			var t := laad_textuur(map + "personages/%s_%d.png" % [naam, i])
+			if t:
+				poses.append(t)
+		if poses.size() >= 3:
+			soorten.append(poses)
+	if soorten.is_empty():
+		return
+	var plein := Node2D.new()
+	plein.y_sort_enabled = true                # wie verder naar voren staat, staat ervoor
+	add_child(plein)
+	for i in int(cfg.get("aantal", 14)):
+		var l := Loper.new()
+		l.poses = soorten[i % soorten.size()]
+		l.hoogte = cfg.get("hoogte", [34, 54])
+		l.position = Vector2(randf_range(40.0, 1240.0), randf_range(VLOER + 30.0, 710.0))
+		plein.add_child(l)
 
 
 static func laad_textuur(pad: String) -> Texture2D:
