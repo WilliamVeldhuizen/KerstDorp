@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Draaiboek",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["periode", "sfeer", "muziek", "gebeurtenissen", "weer", "verhaal"],
+  "properties": {
+    "periode": {"type": "string", "description": "Bijvoorbeeld 18:00-18:10"},
+    "sfeer": {"type": "string", "description": "Korte omschrijving van de stemming"},
+    "muziek": {"type": "string", "enum": ["stil", "draaiorgel", "koor", "herberg", "nacht"]},
+    "nummer": {"type": "string", "description": "Titel van het kerstnummer dat nu speelt, uit muziek.nummers in scene.json. regisseur.py vult de enum."},
+    "weer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sneeuw", "wind"],
+      "properties": {
+        "sneeuw": {"type": "number", "minimum": 0, "maximum": 1},
+        "wind": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "gebeurtenissen": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tijd", "wie", "doet"],
+        "properties": {
+          "tijd": {"type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$"},
+          "wie": {"type": "string", "enum": ["bakker", "smid", "herbergier", "koor", "draaiorgelman", "kinderen", "schaatsers", "arrenslee", "molenaar", "koster"]},
+          "doet": {"type": "string", "enum": ["roept", "loopt_naar", "zingt", "speelt", "rijdt_over_plein", "sneeuwballen_gooien", "sneeuwpop_maken", "schaatsen", "hamert", "molen_aan", "molen_uit", "klok_luiden", "lantaarns_aan", "zwaait", "gaat_naar_huis"]},
+          "waar": {"type": "string", "enum": ["plein", "kerstboom", "herberg", "bakker", "smederij", "molen", "kerk", "vijver", "sneeuwpop", "stadspoort"]},
+          "tekst": {"type": "string", "maxLength": 60}
+        }
+      }
+    },
+    "verhaal": {"type": "string", "description": "Eén zin: hoe het dagverhaal in deze periode verder gaat"}
+  }
+}

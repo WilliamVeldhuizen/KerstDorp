@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+
+# per opstelling / per avond
+uitvoer/
+kalibratie.json
+draaiboek.json
+gespeeld.json
+kijkers.json
+regisseur/sessie.json
+
+# muziek staat niet in de openbare repo
+assets/muziek/
+
+kerstdorp_startpakket.zip
+
+# foto van de eigen vensterbank: alleen lokaal
+impressies/vensterbank_foto.jpg

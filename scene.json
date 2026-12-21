@@ -1,0 +1,57 @@
+{
+  "projectie": {
+    "keuze": "vensterbank_L",
+    "beamer_resolutie": [1280, 720],
+    "vlakken": {
+      "achterwand_links": null,
+      "achterwand_rechts": null,
+      "vloer": null,
+      "zwart_masker_kozijnbalk": null
+    },
+    "kijkpunt_webcam": null
+  },
+  "bridge": {"poort": 8765, "scherm": 1, "wacht_ms": 300},
+  "camera": {"index": 0, "breedte": 1920, "hoogte": 1080, "belichting": null, "witbalans": null, "focus": null},
+  "stijl": "oud_hollands",
+  "muziek": {
+    "uitleg": "Bekende kerstnummers. bron = pad onder assets/muziek/ (niet in git) of een spotify:track:-uri; null = nog regelen. sfeer = bij welke sfeer uit het draaiboek het nummer past.",
+    "nummers": [
+      {"titel": "Jingle Bells", "sfeer": ["draaiorgel"], "bron": null},
+      {"titel": "We Wish You a Merry Christmas", "sfeer": ["draaiorgel", "koor"], "bron": null},
+      {"titel": "Deck the Halls", "sfeer": ["draaiorgel", "koor"], "bron": null},
+      {"titel": "O Dennenboom", "sfeer": ["draaiorgel", "koor"], "bron": null},
+      {"titel": "Rudolph the Red-Nosed Reindeer", "sfeer": ["draaiorgel"], "bron": null},
+      {"titel": "Santa Claus Is Coming to Town", "sfeer": ["draaiorgel"], "bron": null},
+      {"titel": "Jingle Bell Rock", "sfeer": ["draaiorgel", "herberg"], "bron": null},
+      {"titel": "Let It Snow! Let It Snow! Let It Snow!", "sfeer": ["draaiorgel", "herberg"], "bron": null},
+      {"titel": "Stille Nacht", "sfeer": ["koor", "nacht"], "bron": null},
+      {"titel": "Ere zij God", "sfeer": ["koor"], "bron": null},
+      {"titel": "Komt allen tezamen", "sfeer": ["koor"], "bron": null},
+      {"titel": "Midden in de winternacht", "sfeer": ["koor"], "bron": null},
+      {"titel": "Hark! The Herald Angels Sing", "sfeer": ["koor"], "bron": null},
+      {"titel": "Joy to the World", "sfeer": ["koor"], "bron": null},
+      {"titel": "De herdertjes lagen bij nachte", "sfeer": ["koor", "nacht"], "bron": null},
+      {"titel": "Last Christmas", "sfeer": ["herberg"], "bron": null},
+      {"titel": "All I Want for Christmas Is You", "sfeer": ["herberg"], "bron": null},
+      {"titel": "Rockin' Around the Christmas Tree", "sfeer": ["herberg"], "bron": null},
+      {"titel": "Driving Home for Christmas", "sfeer": ["herberg"], "bron": null},
+      {"titel": "Feliz Navidad", "sfeer": ["herberg"], "bron": null},
+      {"titel": "Merry Christmas Everyone", "sfeer": ["herberg"], "bron": null},
+      {"titel": "Wonderful Christmastime", "sfeer": ["herberg"], "bron": null},
+      {"titel": "Fairytale of New York", "sfeer": ["herberg"], "bron": null},
+      {"titel": "It's Beginning to Look a Lot Like Christmas", "sfeer": ["herberg"], "bron": null},
+      {"titel": "White Christmas", "sfeer": ["herberg", "nacht"], "bron": null},
+      {"titel": "Little Drummer Boy", "sfeer": ["koor", "nacht"], "bron": null}
+    ]
+  },
+  "huisregels": {"max_volume": 0.6, "stilte_na": "23:00"},
+  "standaardschema": [
+    {"tijd": "16:30", "wat": "lantaarns_aan"},
+    {"tijd": "17:00", "wat": "ramen_een_voor_een_aan"},
+    {"tijd": "18:00", "wat": "kerstmarkt_open", "muziek": "draaiorgel"},
+    {"tijd": "19:30", "wat": "koor_zingt", "muziek": "koor"},
+    {"tijd": "20:00", "wat": "arrenslee_rijdt"},
+    {"tijd": "22:00", "wat": "markt_sluit", "muziek": "herberg"},
+    {"tijd": "23:00", "wat": "dorp_slaapt", "muziek": "stil"}
+  ]
+}
