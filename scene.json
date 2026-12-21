@@ -8,7 +8,15 @@
       "vloer": null,
       "zwart_masker_kozijnbalk": null
     },
-    "kijkpunt_webcam": null
+    "kijkpunt_webcam": null,
+    "inhoud": {
+      "uitleg": "Welk deel van het dorp (x, y, breedte, hoogte in inhoudspixels 1280x720) op welk vlak papier komt.",
+      "alles": [0, 0, 1280, 720],
+      "achterwand": [0, 0, 1280, 440],
+      "achterwand_links": [0, 0, 600, 440],
+      "achterwand_rechts": [660, 0, 620, 440],
+      "vloer": [0, 440, 1280, 280]
+    }
   },
   "bridge": {"poort": 8765, "scherm": 1, "wacht_ms": 300},
   "camera": {"index": 0, "breedte": 1920, "hoogte": 1080, "belichting": null, "witbalans": null, "focus": null},

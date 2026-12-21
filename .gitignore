@@ -17,3 +17,6 @@ kerstdorp_startpakket.zip
 
 # foto van de eigen vensterbank: alleen lokaal
 impressies/vensterbank_foto.jpg
+
+# Godot-cache
+godot/.godot/

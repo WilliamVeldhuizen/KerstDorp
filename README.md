@@ -9,6 +9,16 @@ elke tien minuten wat er gebeurt. Zie `CLAUDE.md` voor de keuzes en het bouwplan
     py -3 -m venv .venv
     .venv\Scripts\python -m pip install -r requirements.txt
 
+## De show (Godot 4)
+
+    winget install GodotEngine.GodotEngine           eenmalig
+    godot --path godot -- --venster                  in een venster
+    godot --path godot                               fullscreen op het beamerscherm
+
+Is er een `kalibratie.json`, dan trekt de show het beeld per vlak papier recht; `-- --zonder-kalibratie`
+slaat dat over. Escape sluit af, F12 bewaart een schermafdruk. De beelden staan in `godot/beeld/`;
+`python show.py --venster` is de eenvoudige testversie in pygame.
+
 ## Bridge: beamer en webcam
 
 De bridge zet beelden op de beamer en maakt webcamfoto's, via een lokale API op

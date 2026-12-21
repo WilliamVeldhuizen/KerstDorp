@@ -4,6 +4,7 @@
     python show.py --venster           in een venster van 1280x720
     python show.py --balk 600:60       de kozijnbalk zwart houden (x-positie:breedte in beamerpixels)
     python show.py --foto pad.png      na 2 seconden een schermafdruk opslaan en stoppen
+    python show.py --exporteer godot/beeld   lagen als tijdelijke beelden voor de Godot-show
 
 Escape sluit af, F12 bewaart een schermafdruk in uitvoer/.
 
@@ -470,8 +471,8 @@ class Dorp:
             x, b = self.balk
             pygame.draw.rect(scherm, (0, 0, 0), (x, 0, b, VLOER))
 
-    def _molen(self, scherm, t):
-        hx, hy = 105, 222
+    def _molen(self, scherm, t, as_=(105, 222)):
+        hx, hy = as_
         hoek = t * .6
         for k in range(4):
             a = hoek + k * math.pi / 2
@@ -488,6 +489,25 @@ class Dorp:
                 pygame.draw.aaline(scherm, (225, 205, 160), (hx + ux * r, hy + uy * r), (hx + ux * r + px * b, hy + uy * r + py * b))
         pygame.draw.circle(scherm, HOUT_DONKER, (hx, hy), 7)
 
+    def exporteer(self, map_: Path):
+        """Vaste lagen, molenwieken en de plek van de lichtjes, als tijdelijke beelden voor Godot."""
+        map_.mkdir(parents=True, exist_ok=True)
+        pygame.image.save(self.vast.subsurface((0, 0, W, VLOER)), str(map_ / "achterwand.png"))
+        pygame.image.save(self.vast.subsurface((0, VLOER, W, H - VLOER)), str(map_ / "vloer.png"))
+        wieken = pygame.Surface((320, 320), pygame.SRCALPHA)
+        self._molen(wieken, 0, (160, 160))
+        pygame.image.save(wieken, str(map_ / "wieken.png"))
+        opzet = {
+            "uitleg": "Beeldlagen van het dorp in inhoudspixels (1280x720). Vervang de png's door geschilderde "
+                      "versies met dezelfde maat; pas de coördinaten aan als dingen op een andere plek staan.",
+            "lagen": [{"bestand": "achterwand.png", "pos": [0, 0]}, {"bestand": "vloer.png", "pos": [0, VLOER]}],
+            "molen": {"bestand": "wieken.png", "as": [105, 222], "snelheid": 0.6},
+            "lantaarns": [[round(x), round(y)] for x, y in self.lantaarns],
+            "boomlampjes": [[round(x, 1), round(y, 1), "#%02x%02x%02x" % k, round(f, 2)] for x, y, k, f in self.lampjes],
+        }
+        (map_ / "opzet.json").write_text(json.dumps(opzet, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print("geëxporteerd naar", map_)
+
 
 def main():
     scene = json.loads((ROOT / "scene.json").read_text(encoding="utf-8"))
@@ -496,7 +516,12 @@ def main():
     p.add_argument("--scherm", type=int, default=None)
     p.add_argument("--balk", default=None, help="x:breedte van de kozijnbalk in beamerpixels, bv. 600:60")
     p.add_argument("--foto", default=None, help="sla na 2 seconden een schermafdruk op en stop")
+    p.add_argument("--exporteer", default=None, help="schrijf de lagen als tijdelijke beelden voor Godot naar deze map")
     a = p.parse_args()
+
+    if a.exporteer:
+        Dorp().exporteer(Path(a.exporteer))
+        return
 
     pygame.display.init()
     schermen = pygame.display.get_desktop_sizes()
