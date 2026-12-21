@@ -93,6 +93,14 @@ THEMAS = {
     "peperkoek": ("Peperkoekdorp",
                   "A gingerbread village: gingerbread houses with thick white icing on the roofs, gumdrop and peppermint "
                   "decorations, lollipop lamp posts, a candy-cane bridge over a frozen chocolate-coloured pond."),
+    "breestraat": ("De Breestraat in Beverwijk",
+                   "The Breestraat in Beverwijk, a Dutch town: a lively pedestrian shopping street lined with a row of narrow "
+                   "brick shop buildings from different eras (19th-century merchant houses with cornices, some stepped and "
+                   "neck gables, early 20th-century shopfronts with large glowing display windows and awnings). Rising high "
+                   "above the shops: the Sint-Agathakerk, a large brick church from 1924 in Byzantine-inspired style with a "
+                   "dominant octagonal dome on a drum with arched windows and a ring of small round chapels. Strings of "
+                   "Christmas lights across the street, decorated shop windows, a big Christmas tree and a few market stalls "
+                   "on the snowy square in front."),
     "lapland": ("Lapland in het bos",
                 "A Lapland forest village: snow-covered log cabins with smoking chimneys, a wooden church, tall snowy "
                 "pine trees, a reindeer pen, an igloo with a warm glow, green northern lights in the sky."),
@@ -196,7 +204,7 @@ def sjabloon() -> Path:
         b[y] = (40 + 20 * y // VLOER, 18 + 10 * y // VLOER, 10 + 6 * y // VLOER)
     b[190:VLOER] = (120, 120, 120)                          # strook waar de gevels staan
     b[VLOER:] = (250, 250, 250)                             # wit plein
-    cv2.line(b, (0, VLOER), (W, VLOER), (0, 0, 0), 3)       # grondlijn
+    b[VLOER - 2:VLOER + 2] = (200, 200, 200)                 # grondlijn, zacht (anders schildert het model hem mee)
     cv2.imwrite(str(pad), b)
     return pad
 

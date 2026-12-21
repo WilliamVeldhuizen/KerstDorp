@@ -48,7 +48,11 @@ func _ready() -> void:
 		"been_voor": romp_lb + Vector2(g["heup_voor"][0], g["heup_voor"][1]),
 		"been_achter": romp_lb + Vector2(g["heup_achter"][0], g["heup_achter"][1]),
 	}
-	for n in TEKENVOLGORDE:
+	var volgorde: Array = TEKENVOLGORDE.duplicate()
+	if _rig.get("hoofd_achter_romp", false):          # lange hals: die verdwijnt achter de kraag
+		volgorde.erase("hoofd")
+		volgorde.insert(volgorde.find("romp"), "hoofd")
+	for n in volgorde:
 		var scharnier := Node2D.new()
 		scharnier.position = plek[n]
 		var s := Sprite2D.new()

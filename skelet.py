@@ -1,5 +1,6 @@
 """Skeletpoppen: een onderdelenvel (hoofd, romp, armen, benen op magenta) wordt een pop met scharnieren.
 
+    python skelet.py maak bakker                kiest zelf het beste vel van deze persoon
     python skelet.py maak bakker uitvoer/beelden/personages/skelet_bakker_2.png
     python skelet.py voorbeeld bakker           voorbeeldplaat met loopstanden naar uitvoer/
 
@@ -51,6 +52,22 @@ def ondermidden(deel: np.ndarray) -> list[float]:
     return [float(xs.mean()), float(y)]
 
 
+def kin(hoofd: np.ndarray) -> list[float]:
+    """Waar het hoofd op de romp zit. Eindigt het hoofd in een lange smalle hals, dan bij de kin
+    (de hals verdwijnt achter de kraag), anders het midden van de onderkant."""
+    d = dekking(hoofd)
+    breedte = d.sum(1)
+    ys = np.nonzero(breedte)[0]
+    smal = breedte < .45 * breedte.max()
+    y = ys[-1]
+    while y > ys[0] and smal[y]:
+        y -= 1
+    if (ys[-1] - y) > .15 * (ys[-1] - ys[0]):              # lange hals
+        xs = np.nonzero(d[ys[-1] - 1])[0]
+        return [float(xs.mean()), float(y + 2)]
+    return ondermidden(hoofd)
+
+
 def neus_rechts(deel: np.ndarray) -> bool:
     """Wijst de voet (onderste stuk van een been) naar rechts?"""
     d = dekking(deel)
@@ -61,7 +78,32 @@ def neus_rechts(deel: np.ndarray) -> bool:
     return (xs.mean() - boven_x) > 0
 
 
-def maak(naam: str, vel_pad: str, kijkt: str = "rechts"):
+def gezicht_rechts(hoofd: np.ndarray) -> bool:
+    """Kijkt het hoofd naar rechts? Het gezicht (huidkleur, neus) zit aan de voorkant, haar en hoed achter."""
+    hsv = cv2.cvtColor(hoofd[..., :3], cv2.COLOR_BGR2HSV)
+    huid = cv2.inRange(hsv, (0, 35, 90), (25, 180, 255)) > 0
+    huid &= dekking(hoofd)
+    xs = np.nonzero(dekking(hoofd).any(0))[0]
+    if huid.sum() < 20:
+        return True
+    return np.nonzero(huid)[1].mean() > (xs[0] + xs[-1]) / 2
+
+
+def kies_vel(naam: str) -> str | None:
+    """Het bruikbaarste onderdelenvel: precies 8 (anders 6 of meer) uitgeknipte delen, de meeste dekking."""
+    beste, score = None, -1
+    for p in sorted((ROOT / "uitvoer" / "beelden" / "personages").glob(f"skelet_{naam}_*.png")):
+        delen = beelden.knip_vel(cv2.imread(str(p)), min_deel=.02)
+        n = len(delen)
+        if n < 6:
+            continue
+        s = (2 if n == 8 else 1) * 1e9 + sum(int(dekking(d).sum()) for d in delen)
+        if s > score:
+            beste, score = str(p), s
+    return beste
+
+
+def maak(naam: str, vel_pad: str, kijkt: str | None = None):
     vel = cv2.imread(vel_pad)
     delen = beelden.knip_vel(vel, min_deel=.02)
     if len(delen) < 6:
@@ -73,6 +115,8 @@ def maak(naam: str, vel_pad: str, kijkt: str = "rechts"):
         been_achter = max(benen[2:4], key=lambda d: d.shape[0])
     else:
         been_voor, been_achter = benen[0], benen[1]
+    if kijkt is None:
+        kijkt = "rechts" if gezicht_rechts(hoofd) else "links"
     stukken = {"hoofd": hoofd, "romp": romp, "arm_voor": arm_voor, "arm_achter": arm_achter,
                "been_voor": been_voor, "been_achter": been_achter}
     for b in ("been_voor", "been_achter"):                 # voeten dezelfde kant op als het gezicht
@@ -88,7 +132,7 @@ def maak(naam: str, vel_pad: str, kijkt: str = "rechts"):
     for n, d in stukken.items():
         klein = beelden.verklein(d, (max(1, round(d.shape[1] * schaal)), max(1, round(d.shape[0] * schaal))))
         cv2.imwrite(str(map_ / f"{n}.png"), klein)
-        anker = ondermidden(klein) if n == "hoofd" else (bovenmidden(klein, .06) if n.startswith("arm") else bovenmidden(klein))
+        anker = kin(klein) if n == "hoofd" else (bovenmidden(klein, .06) if n.startswith("arm") else bovenmidden(klein))
         rig["delen"][n] = {"bestand": f"{n}.png", "anker": [round(anker[0], 1), round(anker[1], 1)]}
 
     # Gewrichten op de romp (in rompcoördinaten, linksboven = 0,0).
@@ -110,6 +154,8 @@ def maak(naam: str, vel_pad: str, kijkt: str = "rechts"):
         "heup_voor": midden_op(.55, .06),
         "heup_achter": midden_op(.55, -.06),
     }
+    h = cv2.imread(str(map_ / "hoofd.png"), cv2.IMREAD_UNCHANGED)
+    rig["hoofd_achter_romp"] = bool(rig["delen"]["hoofd"]["anker"][1] < h.shape[0] * .85)
     rig["animatie"] = {"been_hoek": 22, "arm_hoek": 16, "arm_voor_hoek": 16, "deinen": 2.0}
     (map_ / "rig.json").write_text(json.dumps(rig, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"Pop {naam}: {len(delen)} onderdelen gevonden, opgeslagen in {map_.relative_to(ROOT)}")
@@ -144,7 +190,11 @@ def stand(naam: str, fase: float, maat=(200, 330)):
     plek = {"romp": (romp_plek[0] + rig["delen"]["romp"]["anker"][0], romp_plek[1] + rig["delen"]["romp"]["anker"][1]),
             "hoofd": g["hals"], "arm_voor": g["schouder_voor"], "arm_achter": g["schouder_achter"],
             "been_voor": g["heup_voor"], "been_achter": g["heup_achter"]}
-    for n in TEKENVOLGORDE:
+    volgorde = list(TEKENVOLGORDE)
+    if rig.get("hoofd_achter_romp"):
+        volgorde.remove("hoofd")
+        volgorde.insert(volgorde.index("romp"), "hoofd")
+    for n in volgorde:
         p = plek[n] if n == "romp" else (romp_plek[0] + plek[n][0], romp_plek[1] + plek[n][1])
         plak(doek, delen[n], rig["delen"][n]["anker"], p, hoeken[n])
     return doek
@@ -158,8 +208,14 @@ def voorbeeld(naam: str):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) >= 4 and sys.argv[1] == "maak":
-        maak(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "rechts")
+    if len(sys.argv) == 3 and sys.argv[1] == "maak":            # het beste vel zelf kiezen
+        vel = kies_vel(sys.argv[2])
+        if not vel:
+            raise SystemExit(f"Geen bruikbaar onderdelenvel voor {sys.argv[2]}.")
+        maak(sys.argv[2], vel)
+        voorbeeld(sys.argv[2])
+    elif len(sys.argv) >= 4 and sys.argv[1] == "maak":
+        maak(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)
         voorbeeld(sys.argv[2])
     elif len(sys.argv) == 3 and sys.argv[1] == "voorbeeld":
         voorbeeld(sys.argv[2])
