@@ -12,7 +12,7 @@ Impressies van de beoogde look: `impressies/`
   - A. de vensterbank in een L-vorm: een vloerstrook plat (plein) en een achterwand rechtop (gevels). De verticale kozijnbalk splitst de achterwand in twee delen. De balk wordt zwart gehouden en krijgt in het verhaal een rol (steegje of stadspoort). Zie `impressies/vensterbank_foto.jpg` (alleen lokaal, niet in git).
   - B. een matte witte muur, eventueel met een plankje ervoor als plein.
   Materiaal: wit papier, een witte PVC-schuimplaat of een wit melamine meubelpaneel. Altijd mat.
-- **Stijl:** oud-Hollands dorpsplein met molen, kerk, herberg, bakker, smederij, boerderij met rieten dak, Zaanse huisjes, grachtenpanden met trap-, klok- en halsgevels, kerstboom, marktkraampjes, dorpspomp, arrenslee, draaiorgel, kerstkoor, sneeuwpop en schaatsvijver. Een Van Gogh-variant als alternatieve stijl.
+- **Stijl:** oud-Hollands dorpsplein met molen, kerk, herberg, bakker, smederij, boerderij met rieten dak, Zaanse huisjes, grachtenpanden met trap-, klok- en halsgevels, kerstboom, marktkraampjes met een luidruchtige marktkoopman, dorpspomp, arrenslee, draaiorgel, kerstkoor, sneeuwpop en schaatsvijver. Een Van Gogh-variant als alternatieve stijl.
 - **Muziek:** bekende kerstnummers, de lijst staat in `scene.json` onder `muziek.nummers` (titel, sfeer, bron). De regisseur kiest per periode een nummer. Draait er vaak hetzelfde, dan mogen personages daarover klagen; `gespeeld.json` houdt per dag bij wat er speelde. Bronnen: eigen bestanden in `assets/muziek/` (staan niet in git, de repo is openbaar) of Spotify via de Web API (spotipy, vereist Premium). Nummers worden niet nagemaakt of gearrangeerd, en personages citeren geen songteksten.
 
 ## Architectuur
