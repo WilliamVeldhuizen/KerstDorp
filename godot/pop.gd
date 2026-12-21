@@ -23,6 +23,11 @@ var _doel := 0.0
 var _snelheid := 14.0
 var _richting := 1.0              # 1: kijkt zoals het vel (rig.kijkt), -1: gespiegeld
 var _draai := 1.0
+var rol := ""                     # bakker, smid, ...: zo vindt de regisseur hem
+var _actie := ""                  # zwaaien, klappen, dansen, zingen: armen en lijf doen iets anders
+var _actie_klok := 0.0
+var _regie := false               # door de regisseur gestuurd: na aankomst langer blijven staan
+var _weg := false                 # naar huis: buiten beeld, komt later terug
 
 
 func _ready() -> void:
@@ -92,7 +97,11 @@ func _process(delta: float) -> void:
 			if absf(dx) < 0.5:
 				_toestand = "staan"
 				_klok = 0.0
-				_duur = randf_range(4.0, 12.0)
+				_duur = randf_range(14.0, 24.0) if _regie else randf_range(4.0, 12.0)
+				_regie = false
+				if _weg:
+					visible = false
+					_duur = randf_range(25.0, 50.0)
 		"draaien":
 			_draai = move_toward(_draai, _richting, delta / 0.35 * 2.0)
 			if _draai == _richting:
@@ -100,9 +109,56 @@ func _process(delta: float) -> void:
 		"staan":
 			_fase = move_toward(_fase, roundf(_fase / PI) * PI, delta * 3.0)   # benen rustig bij elkaar
 			if _klok > _duur:
+				if _weg:                       # terugkomen vanaf de rand
+					_weg = false
+					visible = true
 				_kies_doel()
+	if _actie != "":
+		_actie_klok -= delta
+		if _actie_klok <= 0.0:
+			_actie = ""
 	_zet_schaal()
 	_beweeg()
+
+
+# --- opdrachten van de regisseur ------------------------------------------------------------------------
+
+func loop_naar(x: float) -> void:
+	_regie = true
+	_ga_naar(clampf(x, 30.0, 1250.0), randf_range(17.0, 24.0))
+
+
+func doe(actie: String, duur: float = 5.0) -> void:
+	_actie = actie
+	_actie_klok = duur
+
+
+func ga_naar_huis() -> void:
+	_weg = true
+	_ga_naar(-60.0 if position.x < 640.0 else 1340.0, randf_range(16.0, 20.0))
+
+
+func is_bezig() -> bool:
+	return _regie or _weg or _actie != ""
+
+
+## Bovenkant van het hoofd, in pleincoördinaten: daar komt een tekstballon.
+func kruin() -> Vector2:
+	return position + Vector2(0, -POPHOOGTE * absf(scale.y) - 4.0)
+
+
+func _ga_naar(x: float, snelheid: float) -> void:
+	_doel = x
+	_snelheid = snelheid
+	var nieuw := 1.0 if _doel > position.x else -1.0
+	if _rig.get("kijkt", "rechts") == "links":
+		nieuw = -nieuw
+	_klok = 0.0
+	if nieuw != _richting:
+		_richting = nieuw
+		_toestand = "draaien"
+	else:
+		_toestand = "lopen"
 
 
 func _kies_doel() -> void:
@@ -129,3 +185,27 @@ func _beweeg() -> void:
 	_scharnier["hoofd"].rotation_degrees = 2.0 * sin(2.0 * _fase) + 1.5 * sin(_klok * 0.7)
 	# Deinen: het lijf is het hoogst als de benen elkaar passeren.
 	_lichaam.position.y = -absf(cos(_fase)) * float(_anim.get("deinen", 2.0)) + 0.6 * sin(_klok * 1.8)
+	_lichaam.rotation_degrees = 0.0
+	# Acties van de regisseur. Armen hangen omlaag; negatief draait ze naar voren.
+	var t := Time.get_ticks_msec() / 1000.0
+	match _actie:
+		"zwaaien":
+			_scharnier["arm_voor"].rotation_degrees = -150.0 + 18.0 * sin(t * 9.0)
+		"klappen":
+			var k := 10.0 * sin(t * 11.0)
+			_scharnier["arm_voor"].rotation_degrees = -75.0 + k
+			_scharnier["arm_achter"].rotation_degrees = -70.0 - k
+		"dansen":
+			_lichaam.position.y -= absf(sin(t * 6.0)) * 5.0
+			_lichaam.rotation_degrees = 6.0 * sin(t * 3.0)
+			_scharnier["arm_voor"].rotation_degrees = -120.0 + 25.0 * sin(t * 6.0)
+			_scharnier["arm_achter"].rotation_degrees = -110.0 - 25.0 * sin(t * 6.0)
+			_scharnier["been_voor"].rotation_degrees = 12.0 * sin(t * 6.0)
+			_scharnier["been_achter"].rotation_degrees = -12.0 * sin(t * 6.0)
+		"zingen":
+			_scharnier["hoofd"].rotation_degrees = -8.0 + 3.0 * sin(t * 2.0)
+			_scharnier["arm_voor"].rotation_degrees = -40.0 + 8.0 * sin(t * 2.0)
+			_lichaam.rotation_degrees = 2.0 * sin(t * 2.0)
+		"roepen":
+			_scharnier["hoofd"].rotation_degrees = -6.0
+			_scharnier["arm_voor"].rotation_degrees = -100.0 + 6.0 * sin(t * 5.0)

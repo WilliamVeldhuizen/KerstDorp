@@ -1,8 +1,9 @@
 """Regisseur van het kerstdorp.
 
 Roept Claude Code in headless-modus aan (claude -p) en schrijft een draaiboek
-naar draaiboek.json. Gebruik:  python regisseur.py            (één keer)
-                               python regisseur.py --loop     (elke 10 minuten)
+naar draaiboek.json. Gebruik:  python regisseur.py              (één keer)
+                               python regisseur.py --loop       (elke 10 minuten)
+                               python regisseur.py --loop 120   (elke 2 minuten, bij de show met --demo)
 
 Vereist: Claude Code geïnstalleerd en ingelogd (start één keer `claude`).
 Gebruikt bewust geen --bare, zodat je Claude-abonnement werkt en
@@ -48,6 +49,7 @@ def wereld():
         "weer": echt_weer(),
         "kijkers": json.loads(kijkers.read_text())["aantal"] if kijkers.exists() else 0,
         "muziek_vandaag": muziek_vandaag(),
+        "dorp": json.loads((ROOT / "huidig_dorp.json").read_text(encoding="utf-8")) if (ROOT / "huidig_dorp.json").exists() else None,
         "vorig_draaiboek": vorige,
     }
 
@@ -65,6 +67,7 @@ def muziek_vandaag():
 def schema_met_nummers():
     """Het draaiboekschema, met de titels uit scene.json als enige toegestane nummers."""
     schema = json.loads(SCHEMA)
+    schema.pop("$schema", None)            # claude --json-schema kent die verwijzing niet
     scene = json.loads((ROOT / "scene.json").read_text(encoding="utf-8"))
     titels = [n["titel"] for n in scene.get("muziek", {}).get("nummers", [])]
     if titels:
@@ -90,8 +93,9 @@ def regisseer():
     eind = begin + dt.timedelta(minutes=10)
     prompt = (f"Schrijf het draaiboek voor {begin:%H:%M}-{eind:%H:%M}.\n"
               f"Wereldtoestand:\n{json.dumps(w, ensure_ascii=False, indent=1)}")
+    model = json.loads((ROOT / "scene.json").read_text(encoding="utf-8")).get("show", {}).get("regisseur_model", "sonnet")
     cmd = [claude, "-p", prompt, "--output-format", "json", "--json-schema", schema_met_nummers(),
-           "--permission-mode", "dontAsk"]
+           "--permission-mode", "dontAsk", "--strict-mcp-config", "--model", model]
     sid = sessie_van_vandaag()
     if sid:
         cmd += ["--resume", sid]
@@ -115,8 +119,11 @@ def regisseer():
 
 if __name__ == "__main__":
     if "--loop" in sys.argv:
+        # --loop [seconden]: standaard elke 10 minuten; voor het versnelde voorbeeld (--demo) bijvoorbeeld 120.
+        i = sys.argv.index("--loop")
+        wacht = int(sys.argv[i + 1]) if len(sys.argv) > i + 1 and sys.argv[i + 1].isdigit() else 600
         while True:
             regisseer()
-            time.sleep(600)
+            time.sleep(wacht)
     else:
         regisseer()

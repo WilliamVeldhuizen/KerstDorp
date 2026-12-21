@@ -7,7 +7,8 @@ extends Node2D
 ##   godot --path godot -- --balk 600:60         zonder kalibratie: de kozijnbalk zwart houden
 ##   godot --path godot -- --zonder-kalibratie   kalibratie.json negeren
 ##   godot --path godot -- --foto uitvoer/x.png  na 2 seconden een schermafdruk opslaan en stoppen
-##   godot --path godot -- --dorp 5              met het vijfde dorp beginnen (1 = het gekozen dorp)
+##   godot --path godot -- --demo                het verhaal versneld (10 minuten in 2), om te bekijken
+##   godot --path godot -- --dorp 5              met het vijfde dorp beginnen (volgorde: scene.json show.dorpen_voorrang)
 ## Escape sluit af, F12 bewaart een schermafdruk in uitvoer/, spatie springt naar het volgende dorp
 ## (godot/beeld/dorpen/, klaargezet met: python beelden.py alle-dorpen).
 
@@ -20,6 +21,7 @@ var _args := {}
 var _wortel := ""
 var _foto := ""
 var _klok := 0.0
+var _foto_nr := 0
 var _inhoud: SubViewport
 var _dorp: Node
 var _dorpen: Array[String] = []     # "" = het gekozen dorp in godot/beeld/, daarna godot/beeld/dorpen/*
@@ -31,6 +33,8 @@ var _naam_klok := 0.0
 func _ready() -> void:
 	_wortel = ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
 	_args = _lees_args()
+	# --demo: een periode van 10 minuten in 2 minuten; --tempo N: zelf kiezen.
+	Engine.set_meta("tempo", float(_args.get("tempo", 5.0 if _args.has("demo") else 1.0)))
 	var scene := _lees_json(_wortel.path_join("scene.json"))
 	_zet_venster(scene)
 
@@ -39,12 +43,14 @@ func _ready() -> void:
 	inhoud.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(inhoud)
 	_inhoud = inhoud
-	_dorpen = [""]
+	_dorpen = []
 	var dorpen_map := ProjectSettings.globalize_path("res://beeld/dorpen/")
 	var mappen := DirAccess.get_directories_at(dorpen_map)
 	mappen.sort()
 	for m in mappen:
 		_dorpen.append(dorpen_map + m + "/")
+	if _dorpen.is_empty():
+		_dorpen = [""]                              # geen dorpen klaargezet: het gekozen dorp in godot/beeld/
 	_laad_dorp(int(_args.get("dorp", 1)) - 1)
 
 	var beeld := TextureRect.new()
@@ -92,12 +98,22 @@ func _process(delta: float) -> void:
 	if _naam_klok > 0.0:
 		_naam_klok -= delta
 		_naam.modulate.a = clampf(_naam_klok, 0.0, 1.0)
-	if _foto != "" and _klok > 2.0:
-		_bewaar(_foto if _foto.is_absolute_path() else _wortel.path_join(_foto))
-		get_tree().quit()
+	if _foto != "":
+		# --reeks N --elke S: N schermafdrukken, S seconden uit elkaar (x_1.png, x_2.png, ...)
+		var reeks := int(_args.get("reeks", 1))
+		var elke := float(_args.get("elke", 2.0))
+		var nr := int(_klok / elke)
+		if nr >= 1 and nr > _foto_nr:
+			_foto_nr = nr
+			var pad := _foto if _foto.is_absolute_path() else _wortel.path_join(_foto)
+			_bewaar(pad if reeks == 1 else pad.get_basename() + "_%d.png" % nr)
+			if nr >= reeks:
+				get_tree().quit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _foto != "":                                   # schermafdrukken maken: toetsenbord negeren
+		return
 	if event is InputEventKey and event.pressed:
 		if event.keycode == KEY_ESCAPE:
 			get_tree().quit()

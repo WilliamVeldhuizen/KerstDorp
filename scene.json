@@ -20,6 +20,16 @@
   },
   "bridge": {"poort": 8765, "scherm": 1, "wacht_ms": 300},
   "camera": {"index": 0, "breedte": 1920, "hoogte": 1080, "belichting": null, "witbalans": null, "focus": null},
+  "show": {
+    "regisseur_model": "sonnet",
+    "uitleg": "regisseur_model: het Claude-model van regisseur.py. dorpen_voorrang: deze dorpen (bestandsnamen in uitvoer/beelden) komen in de show eerst, in deze volgorde. Na een wijziging: python beelden.py alle-dorpen.",
+    "dorpen_voorrang": [
+      "20261221_164955_breestraat_gemini-3.1-flash-image_2.png",
+      "20261221_164955_breestraat_gemini-3.1-flash-image_1.png",
+      "20261221_160534_giethoorn_gemini-3.1-flash-image_1.png",
+      "20261221_154117_giethoorn_gemini-3.1-flash-image_1.png"
+    ]
+  },
   "stijl": "oud_hollands",
   "muziek": {
     "uitleg": "Bekende kerstnummers. bron = pad onder assets/muziek/ (niet in git) of een spotify:track:-uri; null = nog regelen. sfeer = bij welke sfeer uit het draaiboek het nummer past.",

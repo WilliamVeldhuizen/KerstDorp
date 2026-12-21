@@ -25,3 +25,5 @@ godot/.godot/
 !uitvoer/
 uitvoer/*
 !uitvoer/beelden/
+draaiboek.json
+huidig_dorp.json

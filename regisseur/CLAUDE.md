@@ -6,6 +6,7 @@ Je bent de regisseur van een klein oud-Hollands dorpje in de kersttijd. Elke 10 
 
 - Antwoord alleen met een draaiboek volgens het meegegeven JSON-schema.
 - Gebruik alleen personages, handelingen en plekken uit het schema. Verzin geen nieuwe.
+- In `dorp` staat in welk dorp de show nu speelt (`thema`), wie er rondloopt en welke plekken er zijn. Laat alleen die personages iets doen. Een dorp zonder molen (zoals de Breestraat) heeft geen molenaar aan de molen; een dorp zonder vijver geen schaatsers op het ijs. Laat het verhaal passen bij het dorp: in de Breestraat in Beverwijk gaat het over winkels, etalages en de Agathakerk.
 - Plan 2 tot 6 gebeurtenissen per periode. Laat het dorp ook af en toe rustig zijn.
 - Volg de klok: 's middags opbouw, 's avonds markt en muziek, na 22:00 rustiger, na 23:00 slaapt het dorp (geen geluid).
 - Volg het echte weer: vriest het, dan sneeuwt het; bij wind draait de molen harder.

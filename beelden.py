@@ -333,8 +333,23 @@ def vind_voorgrond(beeld: np.ndarray, doel: Path = BEELD) -> list[dict]:
         masker = cv2.GaussianBlur(cv2.dilate(masker, np.ones((3, 3), np.uint8)), (3, 3), 0)
         naam = f"voorgrond/object_{len(uit) + 1}.png"
         cv2.imwrite(str(doel / naam), np.dstack([vloer[y0:y1, x0:x1], masker]))
-        uit.append({"bestand": naam, "pos": [int(x0), int(VLOER + y0)], "voet": int(VLOER + y + h)})
+        pix = vloer[lab == i].astype(np.int16)                  # B, G, R van het object zelf
+        groen = (pix[:, 1] - np.maximum(pix[:, 0], pix[:, 2])).mean()
+        soort = "boom" if groen > 8 and h > 50 else ("paal" if w < 18 else "kraam")
+        uit.append({"bestand": naam, "pos": [int(x0), int(VLOER + y0)], "voet": int(VLOER + y + h),
+                    "soort": soort, "midden": int(x + w / 2)})
     return uit
+
+
+def vind_naaf(beeld: np.ndarray, rond: list) -> list | None:
+    """De geschilderde ronde molennaaf in de buurt van `rond` (x, y), zodat de wieken er precies op draaien."""
+    x0, y0 = max(0, rond[0] - 70), max(0, rond[1] - 70)
+    stuk = cv2.medianBlur(cv2.cvtColor(beeld[y0:rond[1] + 70, x0:rond[0] + 70], cv2.COLOR_BGR2GRAY), 3)
+    cirkels = cv2.HoughCircles(stuk, cv2.HOUGH_GRADIENT, dp=1, minDist=10, param1=80, param2=16, minRadius=15, maxRadius=26)
+    if cirkels is None:
+        return None
+    beste = min(cirkels[0], key=lambda c: (c[0] + x0 - rond[0]) ** 2 + (c[1] + y0 - rond[1]) ** 2)
+    return [int(beste[0] + x0), int(beste[1] + y0)]
 
 
 def bereid(bron: Path, doel: Path) -> dict:
@@ -355,9 +370,9 @@ def bereid(bron: Path, doel: Path) -> dict:
             opzet.pop(sleutel_, None)
         opzet["lichten"] = lichten
     elif "molen" in opzet:
-        oud = json.loads((BEELD / "opzet.json").read_text(encoding="utf-8")) if (BEELD / "opzet.json").exists() else {}
-        if "molen" in oud:
-            opzet["molen"]["as"] = oud["molen"]["as"]       # met de hand bijgestelde draaias bewaren
+        naaf = vind_naaf(beeld, opzet["molen"]["as"])
+        if naaf:
+            opzet["molen"]["as"] = naaf
         if (BEELD / "wieken_geschilderd.png").exists():
             opzet["molen"]["bestand"] = "../" * len(doel.relative_to(BEELD).parts) + "wieken_geschilderd.png"
     opzet["ramen"] = ramen
@@ -388,6 +403,10 @@ def alle_dorpen(a):
     if doelmap.exists():
         shutil.rmtree(doelmap)
     paden = sorted(p for p in UIT.glob("*.png") if p.name not in ("referentie.png", "galerij.png", "sjabloon.png"))
+    # Eerst de favorieten uit scene.json (show.dorpen_voorrang), in die volgorde; daarna de rest.
+    scene = json.loads((ROOT / "scene.json").read_text(encoding="utf-8"))
+    voorrang = scene.get("show", {}).get("dorpen_voorrang", [])
+    paden.sort(key=lambda p: voorrang.index(p.name) if p.name in voorrang else len(voorrang))
     for i, p in enumerate(paden):
         meta = json.loads(p.with_suffix(".json").read_text(encoding="utf-8")) if p.with_suffix(".json").exists() else {}
         doel = doelmap / f"{i + 1:02d}_{meta.get('thema', 'hollands')}"

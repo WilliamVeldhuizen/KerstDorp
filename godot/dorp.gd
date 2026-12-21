@@ -15,6 +15,7 @@ var _punten: Punten
 var _plus := CanvasItemMaterial.new()
 var beeld_map := ""                 # map van dit dorp; leeg = godot/beeld/
 const Pop := preload("res://pop.gd")
+const Verhaal := preload("res://verhaal.gd")
 const VLOER := 440
 
 
@@ -137,7 +138,15 @@ func _ready() -> void:
 		s.offset = Vector2(0, v["pos"][1] - v["voet"])
 		plein.add_child(s)
 	var hoofd_opzet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(hoofdmap + "opzet.json"))
-	_maak_personages(hoofdmap, hoofd_opzet.get("personages", {}), plein)
+	var poppen := _maak_personages(hoofdmap, hoofd_opzet.get("personages", {}), plein)
+
+	# De regisseur: speelt het draaiboek af met de poppen, op plekken die in dit dorp staan.
+	var verhaal := Verhaal.new()
+	verhaal.poppen = poppen
+	verhaal.plekken = _plekken(opzet.get("voorgrond", []))
+	verhaal.wortel = hoofdmap.path_join("../..").simplify_path()
+	verhaal.thema = str(opzet.get("thema", "hollands"))
+	add_child(verhaal)
 
 	maak_sneeuw(220, 1.0, 2.2, 22.0, 45.0, Color(0.92, 0.94, 1.0))   # voorgrond: groot en snel
 	maak_sneeuw(260, 0.6, 1.2, 12.0, 25.0, Color(0.75, 0.79, 0.88))  # achtergrond: klein en traag
@@ -159,13 +168,34 @@ func _process(delta: float) -> void:
 	_punten.queue_redraw()
 
 
-func _maak_personages(map: String, cfg: Dictionary, plein: Node2D) -> void:
+## Waar de plekken uit het draaiboek in dit dorp liggen (x op het plein), afgeleid van de voorwerpen.
+func _plekken(voorgrond: Array) -> Dictionary:
+	var kramen: Array = []
+	var boom := -1.0
+	var grootste := 640.0
+	var grootste_opp := 0.0
+	for v in voorgrond:
+		var x := float(v.get("midden", v["pos"][0]))
+		if v.get("soort") == "boom":
+			boom = x
+		elif v.get("soort") == "kraam":
+			kramen.append(x)
+		var opp := float(v["voet"] - v["pos"][1])
+		if opp > grootste_opp:
+			grootste_opp = opp
+			grootste = x
+	var kraam: float = kramen.pick_random() if not kramen.is_empty() else randf_range(200.0, 1080.0)
+	return {"plein": 640.0, "kerstboom": boom if boom >= 0.0 else grootste, "marktkraam": kraam,
+		"bakker": kramen.pick_random() if not kramen.is_empty() else kraam}
+
+
+func _maak_personages(map: String, cfg: Dictionary, plein: Node2D) -> Dictionary:
 	## Personages met een skelet (beeld/skelet/<naam>/rig.json) worden poppen, de rest lopers.
 	var soorten: Array = []
 	var figuren: Dictionary = cfg.get("figuren", {})
 	for naam in figuren:
 		if FileAccess.file_exists(map + "skelet/%s/rig.json" % naam):
-			soorten.append({"skelet": map + "skelet/%s/" % naam})
+			soorten.append({"skelet": map + "skelet/%s/" % naam, "naam": naam})
 			continue
 		var poses: Array = []
 		for i in range(1, int(figuren[naam]) + 1):
@@ -173,11 +203,12 @@ func _maak_personages(map: String, cfg: Dictionary, plein: Node2D) -> void:
 			if t:
 				poses.append(t)
 		if poses.size() >= 3:
-			soorten.append({"poses": poses})
+			soorten.append({"poses": poses, "naam": naam})
+	var poppen := {}
 	if soorten.is_empty():
-		return
+		return poppen
 	soorten.sort_custom(func(a, b): return a.has("skelet") and not b.has("skelet"))   # poppen eerst
-	for i in int(cfg.get("aantal", 9)):
+	for i in maxi(int(cfg.get("aantal", 9)), soorten.size()):   # iedereen minstens één keer
 		var soort: Dictionary = soorten[i % soorten.size()]
 		var p: Node2D
 		if soort.has("skelet"):
@@ -188,6 +219,10 @@ func _maak_personages(map: String, cfg: Dictionary, plein: Node2D) -> void:
 			p.poses = soort["poses"]
 		p.position = Vector2(randf_range(40.0, 1240.0), randf_range(VLOER + 35.0, 710.0))
 		plein.add_child(p)
+		if soort.has("skelet") and not poppen.has(soort["naam"]):
+			p.rol = soort["naam"]
+			poppen[soort["naam"]] = p
+	return poppen
 
 
 static func laad_textuur(pad: String) -> Texture2D:
