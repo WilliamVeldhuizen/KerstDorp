@@ -14,6 +14,7 @@ extends Node
 ##   godot --path godot3d -- --licht                lichter voor een zwakke videokaart
 ##   godot --path godot3d -- --verf 1               hoe sterk het olieverffilter is: 0 (foto) tot 1 (schilderij); standaard 0.3
 ##   godot --path godot3d -- --geen-filter          zonder het geschilderde filter
+##   godot --path godot3d -- --scherm rechts        op welk scherm: een nummer, of het meest rechtse
 ##   godot --path godot3d -- --stil                 zonder geluid
 ## Toetsen: pijl omlaag/omhoog volgende/vorige dorp, spatie nieuw verhaal, 1-6 standpunt,
 ## pijl links/rechts draaien, page up/down kantelen, plus/min zoomen,
@@ -303,6 +304,13 @@ func _zet_venster() -> void:
 		if data is Dictionary:
 			standaard = int(data.get("bridge", {}).get("scherm", 1))
 	var scherm := int(_args.get("scherm", 0 if _args.has("venster") else standaard))
+	if str(_args.get("scherm", "")) == "rechts":
+		scherm = 0
+		for i in DisplayServer.get_screen_count():
+			if DisplayServer.screen_get_position(i).x > DisplayServer.screen_get_position(scherm).x:
+				scherm = i
+	if _args.has("foto"):                           # niet voor je neus springen terwijl je werkt
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	if scherm >= DisplayServer.get_screen_count():
 		scherm = 0
 	DisplayServer.window_set_current_screen(scherm)

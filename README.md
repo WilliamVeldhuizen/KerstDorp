@@ -21,6 +21,7 @@ elke tien minuten wat er gebeurt. Zie `CLAUDE.md` voor de keuzes en het bouwplan
 De 3D-versie, met de regisseur er meteen bij:
 
     godot --path godot3d -- --venster --regisseur
+    godot --path godot3d -- --venster --scherm rechts      op het meest rechtse scherm
 
 Is er een `kalibratie.json`, dan trekt de show het beeld per vlak papier recht; `-- --zonder-kalibratie`
 slaat dat over. Escape sluit af, F12 bewaart een schermafdruk. De beelden staan in `godot/beeld/`;

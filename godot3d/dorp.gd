@@ -8,6 +8,10 @@ const Gebouwen := preload("res://gebouwen.gd")
 const Plein := preload("res://plein.gd")
 const Poppetje := preload("res://poppetje.gd")
 const Verhaal := preload("res://verhaal.gd")
+const Koppen := preload("res://koppen.gd")
+const KOP_PLEK := Vector3(0, 0.95, 0.72)        # waar de paardenkop op het lijf staat
+const KOP_MAAT := 4.0
+const KOP_KANTEL := 0.25
 const MAAN := Vector3(0.09, 0.062, -0.994)       # waar de maan aan de lucht staat
 
 const DORPEN := [
@@ -184,14 +188,16 @@ func _maak_omgeving() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = lucht
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.58, 0.63, 0.75)
-	env.ambient_light_energy = 0.44
+	env.ambient_light_color = Color(0.42, 0.55, 0.86)
+	env.ambient_light_energy = 0.36
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.22
-	env.tonemap_white = 3.0
+	env.tonemap_exposure = 1.12
+	env.tonemap_white = 5.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.55
+	env.glow_intensity = 0.5
 	env.glow_bloom = 0.0
+	for i in 7:                                      # een smalle kern en een brede, zachte waas
+		env.set_glow_level(i, [0.0, 0.7, 0.8, 0.7, 0.6, 0.5, 0.0][i])
 	env.glow_hdr_threshold = 1.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.fog_enabled = true
@@ -208,20 +214,25 @@ func _maak_omgeving() -> void:
 	env.ssil_radius = 4.0
 	env.ssil_intensity = 1.1
 	env.volumetric_fog_enabled = not licht            # nevel: een gloed om elke lantaarn
-	env.volumetric_fog_density = 0.007
+	env.volumetric_fog_density = 0.0028
 	env.volumetric_fog_albedo = Color(0.85, 0.9, 1.0)
 	env.volumetric_fog_length = 60.0
 	env.volumetric_fog_ambient_inject = 0.0
 	env.volumetric_fog_sky_affect = 0.0
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.0
+	env.adjustment_contrast = 1.08
+	env.ssr_enabled = not licht and thema != "breestraat"                       # lampjes en gevels spiegelen in het ijs
+	env.ssr_max_steps = 48
+	env.ssr_fade_in = 0.1
+	env.ssr_fade_out = 1.5
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	# maanlicht schuin van voren, zodat gevels en poppetjes vorm krijgen
+	# maanlicht van opzij en iets van achteren: sneeuwranden lichten op, schaduwen lopen over het plein
 	var zon := DirectionalLight3D.new()
-	zon.light_color = Color(0.80, 0.86, 1.0)
-	zon.light_energy = 0.62
+	zon.light_color = Color(0.66, 0.78, 1.0)
+	zon.light_energy = 0.95
 	zon.light_volumetric_fog_energy = 0.3
 	zon.light_angular_distance = 0.6
 	zon.shadow_enabled = true
@@ -229,14 +240,21 @@ func _maak_omgeving() -> void:
 	zon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	zon.directional_shadow_max_distance = 75.0
 	add_child(zon)
-	zon.look_at_from_position(Vector3(-16, 20, 17), Vector3.ZERO)
+	zon.look_at_from_position(Vector3(20, 17, -7), Vector3.ZERO)
+	var vul := DirectionalLight3D.new()              # zwak licht van voren, anders verdwijnen de gevels
+	vul.light_color = Color(0.72, 0.80, 1.0)
+	vul.light_energy = 0.20
+	vul.light_specular = 0.0
+	vul.light_volumetric_fog_energy = 0.0
+	add_child(vul)
+	vul.look_at_from_position(Vector3(-14, 16, 24), Vector3.ZERO)
 
 
 func _maak_grond() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nx := 60
-	var nz := 45
+	var nx := 240
+	var nz := 180
 	for j in nz + 1:
 		for i in nx + 1:
 			var x := lerpf(-60.0, 60.0, float(i) / nx)
@@ -253,12 +271,38 @@ func _maak_grond() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/grond.gdshader")
 	Bouwer.geef_fotos(mat)
+	mat.set_shader_parameter("golf", _golf())
 	mat.set_shader_parameter("baan", baan)
 	mat.set_shader_parameter("keien", keien)
 	mi.material_override = mat
 	mi.position.y = -water
 	_grond_mat = mat
 	add_child(mi)
+
+
+static var _golf_beeld: ImageTexture
+
+## Naadloze ruis van 0 tot 1 voor de bulten in de sneeuw, een keer uitgerekend.
+func _golf() -> ImageTexture:
+	if _golf_beeld == null:
+		var ruis := FastNoiseLite.new()
+		ruis.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		ruis.frequency = 1.0
+		ruis.fractal_octaves = 3
+		var n := 256
+		var data := PackedFloat32Array()
+		data.resize(n * n)
+		for j in n:
+			for i in n:                                 # op een cilinder, en overvloeiend in de andere richting
+				var b := TAU * i / n
+				var y := 8.0 * j / n
+				var c := Vector2(cos(b), sin(b)) * 8.0 / TAU
+				var t := smoothstep(0.75, 1.0, float(j) / n)
+				data[j * n + i] = 0.5 + 0.62 * lerpf(ruis.get_noise_3d(c.x, c.y, y), ruis.get_noise_3d(c.x, c.y, y - 8.0), t)
+		var beeld := Image.create_from_data(n, n, false, Image.FORMAT_RF, data.to_byte_array())
+		beeld.generate_mipmaps()
+		_golf_beeld = ImageTexture.create_from_image(beeld)
+	return _golf_beeld
 
 
 func _plek(x: float, z: float, graden := 0.0, y := 0.0) -> Node3D:
@@ -564,7 +608,7 @@ func _maak_gevellicht() -> void:
 	for g: Array in _uit["gevels"]:
 		var n: Node3D = g[0]
 		if n.global_position.z > -5.0:                        # de achterste rij heeft geen lampen nodig
-			Huis.lamp(n, g[1], Color(1.0, 0.74, 0.38), 3.4, 6.5)
+			Huis.lamp(n, g[1] + Vector3(0, 0, 0.5), Color(1.0, 0.62, 0.26), 3.8, 8.0)
 
 
 func _ramen(delta: float) -> void:
@@ -745,15 +789,29 @@ func _maak_slee() -> void:
 	var kader := AABB()
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		kader = kader.merge(mi.global_transform * mi.get_aabb())
-		for i in mi.mesh.get_surface_count():
-			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
-			var kleuren := {"Main": Color(0.55, 0.3, 0.14), "Main_Light": Color(0.66, 0.4, 0.2), "Main_Dark": Color(0.4, 0.2, 0.09), "Hair": Color(0.17, 0.09, 0.05), "Muzzle": Color(0.3, 0.17, 0.1)}
-			if m and kleuren.has(m.resource_name):
-				m.albedo_color = kleuren[m.resource_name]
-				m.metallic = 0.0
-				m.roughness = 0.8
 	var s := 2.75 / maxf(kader.size.y, 0.01)
 	model.scale *= s
+	var vacht := Color(0.40, 0.21, 0.11)
+	var manen := Color(0.075, 0.05, 0.04)
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var kleuren := []
+		for i in mi.mesh.get_surface_count():
+			var naam := mi.mesh.surface_get_material(i).resource_name
+			kleuren.append(manen if naam in ["Hair", "Hooves"] else vacht)
+		# donkere benen: hoogte in het model, z wijst daar omhoog
+		var hoog := mi.get_aabb().end.z
+		mi.mesh = Koppen.gladder(mi.mesh, mi.skin, ["Neck2", "Neck3", "Head", "Ear1.L", "Ear2.L", "Ear3.L", "Ear4.L", "Ear1.R", "Ear2.R", "Ear3.R", "Ear4.R"], kleuren,
+			func(p: Vector3, k: Color) -> Color: return manen.lerp(k, smoothstep(0.16, 0.36, p.z / hoog)))
+		mi.material_override = Bouwer.materiaal()
+	var skelet := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var nek := BoneAttachment3D.new()
+	nek.bone_name = "Neck1"
+	skelet.add_child(nek)
+	var kop := MeshInstance3D.new()
+	kop.mesh = Koppen.paard(vacht, manen)
+	kop.material_override = Bouwer.materiaal()
+	nek.add_child(kop)
+	kop.global_transform = _paard.global_transform * Transform3D(Basis(Vector3.RIGHT, KOP_KANTEL).scaled(Vector3.ONE * KOP_MAAT), KOP_PLEK)
 	var t := Bouwer.new()                                    # dekkleed, haam en belletjes
 	t.draai(PackedVector2Array([Vector2(0.47, -0.45), Vector2(0.47, 0.45)]), Vector3(0, 1.42, -0.25), [Color(0.52, 0.10, 0.08), 0, false], 14, false, Vector3(PI / 2, 0, 0))
 	for z: float in [-0.7, 0.2]:
@@ -839,7 +897,7 @@ func _deeltjes_mat(kleur: Color) -> StandardMaterial3D:
 
 func _maak_sneeuwval() -> void:
 	var p := GPUParticles3D.new()
-	p.amount = 2200
+	p.amount = 2600
 	p.lifetime = 20.0
 	p.preprocess = 20.0
 	p.visibility_aabb = AABB(Vector3(-40, -20, -30), Vector3(80, 24, 60))
@@ -861,7 +919,7 @@ func _maak_sneeuwval() -> void:
 	pm.scale_max = 1.6
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.075, 0.075)
+	q.size = Vector2(0.058, 0.058)
 	q.material = _deeltjes_mat(Color(0.95, 0.97, 1.0, 0.95))
 	p.draw_pass_1 = q
 	add_child(p)

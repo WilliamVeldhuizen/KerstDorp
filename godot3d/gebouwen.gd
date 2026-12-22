@@ -14,10 +14,8 @@ static func _dak(b: Bouwer, w: float, h: float, nok: float, z0: float, diep: flo
 		var langs := Vector3(cos(hoek) * kant, -sin(hoek), 0)
 		var op := Vector3(sin(hoek) * kant, cos(hoek), 0)
 		b.blok(Vector3(lengte, dik, diep), Vector3(w / 2, nok, z0 - diep / 2) + langs * lengte / 2, verf, Vector3(0, 0, -hoek * kant))
-		var banen := 6
-		for i in banen:
-			var ll := lengte * (sneeuw - rng.randf_range(0.0, 0.16))
-			b.kussen(Vector3(ll, 0.26, diep / banen + 0.35), Vector3(w / 2, nok, z0 - diep * (i + 0.5) / banen) + langs * (ll / 2 - 0.05) + op * (dik / 2 + 0.08), Bouwer.VERS, Vector3(0, 0, -hoek * kant), 0.13)
+		var ll := lengte * sneeuw
+		b.sneeuwdek(Vector3(ll, 0.36, diep + 0.12), Vector3(w / 2, nok, z0 - diep / 2) + langs * (ll / 2 - 0.05) + op * (dik / 2 + 0.13), Vector3(0, 0, -hoek * kant), 0.25 if sneeuw > 0.8 else 0.9)
 
 
 ## Giethoornse boerderij: steil rieten dak, topgevel naar voren met afgeknotte punt, groene luiken.
@@ -36,7 +34,7 @@ static func boerderij(n: Node3D, plan: Dictionary, uit: Dictionary) -> void:
 	var tx := w / 2 * (1.0 - (top - h) / (nok - h))
 	b.plaat(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(w / 2 + tx, top), Vector2(w / 2 - tx, top), Vector2(0, h)]), 0.3, Vector3.ZERO, muur)
 	b.blok(Vector3(w, h, diep), Vector3(w / 2, h / 2, -diep / 2 - 0.05), muur)
-	_dak(b, w, h, nok, 0.0, diep, 0.85, 0.42, riet, rng, 0.6)
+	_dak(b, w, h, nok, 0.0, diep, 0.85, 0.42, riet, rng, 0.76)
 	# wolfseind: het schuine stukje riet boven de gevel
 	var p := [Vector3(w / 2 - tx - 0.3, top - 0.25, 0.4), Vector3(w / 2 + tx + 0.3, top - 0.25, 0.4), Vector3(w / 2, nok + 0.2, -1.0)]
 	for laag in 2:
@@ -176,9 +174,7 @@ static func uienkerk(n: Node3D, uit: Dictionary) -> Dictionary:
 		var op := Vector3(0, cos(hoek), sin(hoek) * kant)
 		var m := Vector3(3.3 + w / 2, 8.25, -3.3)
 		b.blok(Vector3(w + 0.4, 0.2, 4.5), m + langs * 2.25, [Color(0.36, 0.23, 0.16), Bouwer.PANNEN, false], Vector3(hoek * kant, 0, 0))
-		for i in 5:
-			var ll := rng.randf_range(3.9, 4.4)
-			b.kussen(Vector3(w / 5 + 0.35, 0.3, ll), Vector3(3.3 + w * (i + 0.5) / 5, 8.25, -3.3) + langs * ll / 2 + op * 0.16, Bouwer.VERS, Vector3(hoek * kant, 0, 0), 0.14)
+		b.sneeuwdek(Vector3(w + 0.35, 0.36, 4.3), Vector3(3.3 + w / 2, 8.25, -3.3) + langs * 2.15 + op * 0.22, Vector3(hoek * kant, 0, 0), 0.35)
 	for i in 3:
 		Huis.boograam(n, b, Vector3(4.6 + i * 2.2, 1.5, -0.8), 0.85, 2.7, uit, rng)
 	Huis.boograam(n, b, Vector3(1.65, 5.0, 0), 0.7, 1.6, uit, rng)
@@ -306,7 +302,7 @@ static func hut(n: Node3D, waar: Array, uit: Dictionary, rng: RandomNumberGenera
 	b.blok(Vector3(3.5, 0.1, 0.65), Vector3(0, 1.04, 0.95), [Color(0.52, 0.36, 0.22), 2, false])
 	for s: float in [-1.0, 1.0]:
 		b.blok(Vector3(2.35, 0.1, 2.5), Vector3(s * 0.98, 2.83, 0.1), hout, Vector3(0, 0, -s * 0.63))
-		b.kussen(Vector3(2.3, 0.24, 2.45), Vector3(s * 0.98, 3.0, 0.08), Bouwer.VERS, Vector3(0, 0, -s * 0.63), 0.11)
+		b.sneeuwdek(Vector3(2.4, 0.32, 2.5), Vector3(s * 0.98, 3.04, 0.08), Vector3(0, 0, -s * 0.63), 0.16)
 		for i in 9:
 			uit["lampjes"].append([n.to_global(Vector3(s * 1.95, 2.2, 1.36).lerp(Vector3(0, 3.5, 1.36), i / 8.0)), Color(1.0, 0.76, 0.40), null])
 	for i in 24:
@@ -406,40 +402,41 @@ static func hek(b: Bouwer, a: Vector3, e: Vector3) -> void:
 		b.bol(0.07, p + Vector3(0, 0.84, 0), Bouwer.VERS)
 
 
-## Bergketen in de verte.
-static func bergen(n: Node3D, rng: RandomNumberGenerator) -> void:
+## Bergketen in de verte: een hoogtekaart met scherpe graten.
+static func bergen(n: Node3D, _rng: RandomNumberGenerator) -> void:
+	var graat := FastNoiseLite.new()
+	graat.seed = 11
+	graat.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	graat.frequency = 0.021
+	graat.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	graat.fractal_octaves = 6
+	graat.fractal_gain = 0.48
+	var nx := 230
+	var nz := 80
+	var v := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for j in nz + 1:
+		for i in nx + 1:
+			var x := lerpf(-105.0, 105.0, float(i) / nx)
+			var z := lerpf(-100.0, -34.0, float(j) / nz)
+			var voet := smoothstep(-34.0, -66.0, z)
+			var top := 21.0 + 7.0 * sin(x * 0.075 + 0.6) + 4.0 * sin(x * 0.19)
+			var h := voet * top * (0.42 + 0.72 * (0.5 + 0.5 * graat.get_noise_2d(x, z * 1.15)))
+			v.append(Vector3(x, h + 1.5, z))
+			nn.append(Vector3.ZERO)
+	for j in nz:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			for d: Array in [[a, a + 1, a + nx + 1], [a + 1, a + nx + 2, a + nx + 1]]:
+				var k := (v[d[1]] - v[d[0]]).cross(v[d[2]] - v[d[0]])
+				if k.y < 0.0:
+					k = -k
+				for q: int in d:
+					nn[q] += k
+				Bouwer._drie(v, idx, d[0], d[1], d[2], k)
+	for i in nn.size():
+		nn[i] = nn[i].normalized()
 	var b := Bouwer.new()
-	for i in 15:
-		var x := -70.0 + i * 10.0 + rng.randf_range(-3, 3)
-		var h := rng.randf_range(13, 22) + 5.0 * sin(i * 0.9)
-		var z := -52.0 + rng.randf_range(-8, 4)
-		var r := h * rng.randf_range(0.7, 0.95)
-		var v := PackedVector3Array()
-		var nn := PackedVector3Array()
-		var idx := PackedInt32Array()
-		var ringen := []
-		for ring in 5:
-			var rij := []
-			for k in 11:
-				var a := k * TAU / 11
-				var t := ring / 4.0
-				var rr := r * (1.0 - t) * rng.randf_range(0.72, 1.2)
-				rij.append(Vector3(x + cos(a) * rr, h * t + rng.randf_range(-1.0, 1.0) * (1.0 if ring in [1, 2, 3] else 0.0), z + sin(a) * rr * 0.7))
-			ringen.append(rij)
-		for ring in 4:
-			for k in 11:
-				var p: Vector3 = ringen[ring][k]
-				var q: Vector3 = ringen[ring][(k + 1) % 11]
-				var s: Vector3 = ringen[ring + 1][k]
-				var t2: Vector3 = ringen[ring + 1][(k + 1) % 11]
-				for d: Array in [[p, q, s], [q, t2, s]]:
-					var norm: Vector3 = (d[1] - d[0]).cross(d[2] - d[0]).normalized()
-					if norm.dot((d[0] + d[1] + d[2]) / 3.0 - Vector3(x, h * 0.3, z)) < 0:
-						norm = -norm
-					var begin := v.size()
-					for u: Vector3 in d:
-						v.append(u)
-						nn.append(norm)
-					Bouwer._drie(v, idx, begin, begin + 1, begin + 2, norm)
-		b.voeg([v, nn, idx], Transform3D.IDENTITY, [Color(0.22, 0.27, 0.38), 0, true])
-	b.klaar(n)
+	b.voeg([v, nn, idx], Transform3D.IDENTITY, [Color(0.30, 0.32, 0.38), Bouwer.ROTS, false])
+	b.klaar(n).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -14,6 +14,8 @@ const METAAL := 7
 const STOF := 9              # wol: kleren, zeil
 const HUID := 10
 const BAST := 11
+const ROTS := 12
+const HAAR := 13
 
 const WIT := [Color(0.80, 0.76, 0.67), EFFEN, true]
 const VERS := [Color(0.93, 0.95, 1.0), SNEEUW, false]
@@ -24,6 +26,7 @@ const GOUD := [Color(0.80, 0.58, 0.24), METAAL, false]
 static var _voorraad := {}
 static var _materiaal: ShaderMaterial
 static var _fotos: Array = []
+static var _golf: FastNoiseLite
 
 var basis_xf := Transform3D.IDENTITY     # verschuift alles wat hierna wordt toegevoegd
 var _v := PackedVector3Array()
@@ -64,6 +67,61 @@ func blok(maat: Vector3, plek: Vector3, verf: Array, draai := Vector3.ZERO) -> v
 ## Blok met ronde randen; met VERS een dik pak sneeuw.
 func kussen(maat: Vector3, plek: Vector3, verf: Array, draai := Vector3.ZERO, r := 0.12) -> void:
 	voeg(_kussenvorm(maat, r), xf(plek, draai), verf)
+
+
+## Pak sneeuw op een dakvlak: ongelijk dik, met een ronde, rafelige rand. maat.y is de gemiddelde dikte.
+func sneeuwdek(maat: Vector3, plek: Vector3, draai := Vector3.ZERO, rafel := 0.18) -> void:
+	if _golf == null:
+		_golf = FastNoiseLite.new()
+		_golf.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_golf.frequency = 0.42
+		_golf.fractal_octaves = 3
+	var o := (basis_xf * plek) * 7.3
+	var us := _verdeel(maat.x)
+	var ws := _verdeel(maat.z)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for w in ws:
+		for u in us:
+			var x := u * maat.x
+			var z := w * maat.z
+			var e := minf((0.5 - absf(u)) * maat.x, (0.5 - absf(w)) * maat.z)
+			var t := 1.0 - clampf(e / 0.30, 0.0, 1.0)
+			var dik := maat.y * (1.05 + 0.85 * _golf.get_noise_3d(x + o.x, z + o.z, o.y))
+			var y := -maat.y * 0.5 + dik * sqrt(maxf(0.0, 1.0 - t * t))
+			x += pow(absf(u) * 2.0, 5.0) * signf(u) * rafel * 1.8 * _golf.get_noise_3d(z * 2.2 + o.z, o.x + signf(u) * 9.0, 3.0)
+			z += pow(absf(w) * 2.0, 5.0) * signf(w) * rafel * 1.8 * _golf.get_noise_3d(x * 2.2 + o.x, o.z + signf(w) * 9.0, 8.0)
+			v.append(Vector3(x, y, z))
+			n.append(Vector3.ZERO)
+	var br := us.size()
+	for j in ws.size() - 1:
+		for i in br - 1:
+			var a := j * br + i
+			for d: Array in [[a, a + 1, a + br], [a + 1, a + br + 1, a + br]]:
+				var nn := (v[d[1]] - v[d[0]]).cross(v[d[2]] - v[d[0]])
+				if nn.y < 0.0:
+					nn = -nn
+				for k: int in d:
+					n[k] += nn
+				_drie(v, idx, d[0], d[1], d[2], nn)
+	for i in n.size():
+		n[i] = n[i].normalized()
+	voeg([v, n, idx], xf(plek, draai), VERS)
+
+
+## Punten van -0.5 tot 0.5, dichter op elkaar bij de randen.
+static func _verdeel(l: float) -> Array[float]:
+	var p: Array[float] = []
+	for r: float in [0.0, 0.03, 0.09, 0.18, 0.30]:
+		p.append(minf(r, l * 0.45) / l - 0.5)
+	var midden := l - 0.6
+	var aantal := maxi(2, int(midden / 0.24))
+	for i in range(1, aantal):
+		p.append((0.30 + midden * i / aantal) / l - 0.5)
+	for r: float in [0.30, 0.18, 0.09, 0.03, 0.0]:
+		p.append(0.5 - minf(r, l * 0.45) / l)
+	return p
 
 
 func bol(r: float, plek: Vector3, verf: Array, schaal := Vector3.ONE) -> void:

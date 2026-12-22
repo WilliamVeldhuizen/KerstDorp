@@ -111,15 +111,11 @@ static func laag(n: Node3D, plan: Dictionary, uit: Dictionary) -> void:
 		if riet:
 			dak[2] = true
 			b.blok(Vector3(w + 0.5, 0.3, lengte), m, dak, Vector3(hoek * kant, 0, 0))
-			for i in 4:
-				var lx := w * (i + 0.5) / 4 + rng.randf_range(-0.3, 0.3)
-				var ll := lengte * rng.randf_range(0.35, 0.62)
-				b.kussen(Vector3(w / 4 + 0.5, 0.2, ll), Vector3(lx, nok, -diep / 2) + langs * (ll / 2 - 0.1) + op * 0.2, Bouwer.VERS, Vector3(hoek * kant, 0, 0), 0.1)
+			var ll := lengte * 0.72
+			b.sneeuwdek(Vector3(w + 0.4, 0.3, ll), Vector3(w / 2, nok, -diep / 2) + langs * (ll / 2 - 0.1) + op * 0.27, Vector3(hoek * kant, 0, 0), 0.75)
 		else:
-			for i in 5:                                    # banen sneeuw van ongelijke lengte
-				var lx := w * (i + 0.5) / 5
-				var ll := lengte - rng.randf_range(0.15, 0.7)
-				b.kussen(Vector3(w / 5 + 0.34, 0.26, ll), Vector3(lx, nok, -diep / 2) + langs * (ll / 2 - 0.1) + op * 0.17, Bouwer.VERS, Vector3(hoek * kant, 0, 0), 0.13)
+			var ll := lengte - 0.22
+			b.sneeuwdek(Vector3(w + 0.55, 0.34, ll), Vector3(w / 2, nok, -diep / 2) + langs * (ll / 2 - 0.1) + op * 0.22, Vector3(hoek * kant, 0, 0), 0.4)
 	b.kussen(Vector3(w + 0.6, 0.35, 0.6), Vector3(w / 2, nok + 0.18, -diep / 2), Bouwer.VERS, Vector3.ZERO, 0.17)
 	ijspegels(b, w, Vector3(0, nok - sin(hoek) * lengte - 0.05, -diep / 2 + cos(hoek) * lengte), rng)
 	schoorsteen(n, b, Vector3(w * 0.8, nok - 0.6, -diep / 2 - 0.5), uit)
@@ -127,7 +123,7 @@ static func laag(n: Node3D, plan: Dictionary, uit: Dictionary) -> void:
 	var kx := w * 0.42
 	var ky := h + 1.05
 	b.blok(Vector3(1.3, 1.25, 1.6), Vector3(kx, ky, -0.95), muur)
-	b.kussen(Vector3(1.65, 0.3, 1.9), Vector3(kx, ky + 0.72, -0.85), Bouwer.VERS, Vector3(0.12, 0, 0), 0.14)
+	b.sneeuwdek(Vector3(1.7, 0.36, 1.9), Vector3(kx, ky + 0.78, -0.85), Vector3(0.12, 0, 0), 0.1)
 	raam(n, b, Vector3(kx, ky, -0.15), Vector2(0.8, 0.8), Vector2(2, 2), uit, rng)
 	# beneden: deur in het midden, ramen met zandloperluiken
 	b.blok(Vector3(w, 0.3, 0.1), Vector3(w / 2, 0.15, 0.03), [Color(0.35, 0.34, 0.36), 0, true])
@@ -192,7 +188,7 @@ static func kerk(n: Node3D, uit: Dictionary) -> Dictionary:
 		var op := Vector3(0, cos(hoek), sin(hoek) * kant)
 		var m := Vector3(3.9 + w / 2, 8.0, -3.1) + langs * 2.35
 		b.blok(Vector3(w + 0.3, 0.2, 4.7), m, lei, Vector3(hoek * kant, 0, 0))
-		b.kussen(Vector3(w + 0.35, 0.32, 4.35), m + op * 0.18 - langs * 0.18, Bouwer.VERS, Vector3(hoek * kant, 0, 0), 0.15)
+		b.sneeuwdek(Vector3(w + 0.35, 0.36, 4.4), m + op * 0.24 - langs * 0.18, Vector3(hoek * kant, 0, 0), 0.35)
 	b.plaat(PackedVector2Array([Vector2(0, 4.4), Vector2(5, 4.4), Vector2(2.5, 8.0)]), 0.3, Vector3(3.6 + w, 0, -0.6), steen, Vector3(0, PI / 2, 0))
 	for i in 3:
 		boograam(n, b, Vector3(5.1 + i * 2.35, 1.0, -0.6), 0.95, 2.6, uit, rng)
@@ -497,7 +493,7 @@ static func zadeldak(b: Bouwer, w: float, h: float, gh: float, z: float, diep: f
 	for kant: float in [1.0, -1.0]:
 		var m := Vector3(w / 2 + kant * w / 4, h + gh / 2, z - diep / 2)
 		var op := Vector3(sin(hoek) * kant, cos(hoek), 0)
-		b.kussen(Vector3(lengte + 0.1, 0.3, diep), m + op * 0.08, Bouwer.VERS, Vector3(0, 0, -hoek * kant), 0.14)
+		b.sneeuwdek(Vector3(lengte + 0.1, 0.32, diep), m + op * 0.14, Vector3(0, 0, -hoek * kant), 0.15)
 
 
 ## Slinger lampjes tussen twee punten (lokaal in n), met doorhang.
@@ -518,6 +514,7 @@ static func lamp(n: Node3D, plek: Vector3, kleur: Color, energie: float, bereik:
 	l.omni_range = bereik
 	l.omni_attenuation = 1.3
 	l.shadow_enabled = schaduw
+	l.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID        # twee beelden in plaats van zes
 	l.set_meta("energie", energie)
 	n.add_child(l)
 	return l

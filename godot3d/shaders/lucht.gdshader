@@ -19,13 +19,13 @@ void sky() {
 		vec2 cel = floor(p * 62.0);
 		float s = hash21(cel);
 		vec2 v = fract(p * 62.0) - 0.5 - (vec2(hash21(cel + 3.0), hash21(cel + 5.0)) - 0.5) * 0.6;
-		float punt = exp(-dot(v, v) * 170.0) + 0.35 * step(0.992, s) * exp(-abs(v.x * v.y) * 900.0) * exp(-dot(v, v) * 14.0);
-		c += step(0.945, s) * punt * (0.8 + 0.2 * sin(TIME * 0.7 + s * 900.0)) * vec3(0.95, 0.93, 0.82) * (1.0 - wolk);
-		float schijf = smoothstep(0.99950, 0.99960, m);
-		c = mix(c, vec3(0.96, 0.88, 0.66) * (0.86 + 0.24 * fbm(p * 60.0)), schijf);
-		float krans = pow(max(m, 0.0), 420.0) * 0.30 + pow(max(m, 0.0), 45.0) * 0.07;
+		float punt = exp(-dot(v, v) * mix(420.0, 150.0, pow(hash21(cel + 9.0), 6.0)));
+		c += step(0.90, s) * punt * (0.25 + 0.75 * hash21(cel + 11.0)) * (0.8 + 0.2 * sin(TIME * 0.7 + s * 900.0)) * vec3(0.95, 0.93, 0.82) * (1.0 - wolk);
+		float schijf = smoothstep(0.99962, 0.99968, m);
+		c = mix(c, vec3(1.25, 1.17, 0.98) * (1.0 - 0.42 * smoothstep(0.42, 0.66, fbm(p * 42.0 + 3.0)) - 0.12 * fbm(p * 170.0)), schijf);
+		float krans = pow(max(m, 0.0), 420.0) * 0.30 + pow(max(m, 0.0), 60.0) * 0.045;
 		c += krans * vec3(0.95, 0.86, 0.62) * (1.0 - schijf);
-		c = mix(c, vec3(0.045, 0.075, 0.15) + krans * vec3(0.8, 0.75, 0.6), wolk * 0.55);
+		c = mix(c, vec3(0.036, 0.062, 0.135) * (0.7 + 0.8 * fbm(vec2(p.x * 7.0 + TIME * 0.004, p.y * 32.0))) + krans * vec3(1.5, 1.35, 1.1), wolk * 0.72);
 	}
 	COLOR = c;
 }

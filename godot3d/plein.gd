@@ -19,7 +19,7 @@ static func kraam(n: Node3D, kleur: Color, waar: Array, uit: Dictionary, rng: Ra
 		var x := -1.62 + 0.36 * i
 		b.blok(Vector3(0.36, 0.06, 2.15), Vector3(x, 2.58, 0.05), [k, 0, false], Vector3(0.3, 0, 0))
 		b.blok(Vector3(0.36, 0.28, 0.05), Vector3(x, 2.13, 1.08), [k, 0, false])
-	b.kussen(Vector3(3.6, 0.2, 1.2), Vector3(0, 2.8, -0.4), Bouwer.VERS, Vector3(0.3, 0, 0), 0.09)
+	b.sneeuwdek(Vector3(3.8, 0.32, 1.85), Vector3(0, 2.93, -0.42), Vector3(0.3, 0, 0), 0.22)
 	# koopwaar in bakjes: elke kraam zijn eigen kleuren
 	for bak in 4:
 		var bx := -1.15 + bak * 0.77
@@ -66,7 +66,7 @@ static func kerstboom(n: Node3D, h: float, uit: Dictionary, rng: RandomNumberGen
 	ballen.plaat(ster, 0.12, Vector3(0, 8.75 * s, 0.06), [Color(1.0, 0.80, 0.42), Bouwer.LICHT, false])
 	ballen.klaar(n)
 	if groot:
-		Huis.lamp(n, Vector3(0, 1.0, 3.6), Color(1.0, 0.75, 0.4), 2.0, 6.5)
+		Huis.lamp(n, Vector3(0, 1.0, 3.6), Color(1.0, 0.64, 0.28), 1.8, 8.0)
 		Huis.lamp(n, Vector3(1.5, 5.5, 3.0), Color(1.0, 0.8, 0.5), 2.2, 5.0)
 
 
@@ -318,25 +318,27 @@ static func lantaarn(n: Node3D, schaduw: bool) -> void:
 	var mi := b.klaar(n)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.set_meta("glas", glas)
-	n.set_meta("lamp", Huis.lamp(n, Vector3(0, 3.3, 0), Color(1.0, 0.74, 0.4), 3.4, 7.5, schaduw))
+	n.set_meta("lamp", Huis.lamp(n, Vector3(0, 3.3, 0), Color(1.0, 0.63, 0.28), 4.0, 9.0, schaduw))
 
 
 ## Achtergrond: donkere sparren en een tweede rij daken.
 static func bos(n: Node3D, rng: RandomNumberGenerator) -> void:
 	var soorten: Array = []
 	for i in 4:
-		var mi := spar(n, 1.0, rng.randf_range(0.20, 0.26), 19, 10, 0.8, rng)
+		var mi := spar(n, 1.0, rng.randf_range(0.22, 0.33), 16, 10, 1.15, rng)
 		soorten.append(mi.mesh)
 		mi.queue_free()
 	for mesh: Mesh in soorten:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = mesh
-		mm.instance_count = 38
+		mm.instance_count = 54
 		for i in mm.instance_count:
-			var x := rng.randf_range(-46, 46)
-			var z := rng.randf_range(-34, -17)
-			var h := rng.randf_range(5.0, 9.5)
+			var x := rng.randf_range(-52, 52)
+			var z := lerpf(-17.0, -40.0, pow(rng.randf(), 0.8))
+			var h := rng.randf_range(3.2, 9.0) * (1.0 if rng.randf() < 0.75 else 0.55)
+			if absf(x) > 26.0 and rng.randf() < 0.4:            # ook opzij van het dorp
+				z = rng.randf_range(-16.0, 4.0)
 			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * h), Vector3(x, heuvel(x, z) - 0.05 * h, z)))
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
@@ -345,5 +347,5 @@ static func bos(n: Node3D, rng: RandomNumberGenerator) -> void:
 
 
 static func heuvel(x: float, z: float) -> float:
-	var rand := smoothstep(20.0, 34.0, absf(x)) * 2.2 + smoothstep(-9.0, -24.0, z) * 5.0
+	var rand := smoothstep(20.0, 34.0, absf(x)) * 2.2 + smoothstep(-9.0, -24.0, z) * 5.0 + smoothstep(18.5, 24.0, z) * 0.5
 	return rand * (0.75 + 0.35 * sin(x * 0.17 + 1.0) * cos(z * 0.13))

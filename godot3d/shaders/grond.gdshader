@@ -9,7 +9,9 @@ uniform float keien = 1.0;
 varying vec3 wp;
 varying vec3 wn;
 
-float bult(vec2 p) { return fbm(p * 0.5) * 0.55 + fbm(p * 1.9) * 0.16 + fbm(p * 5.0) * 0.03; }
+uniform sampler2D golf : filter_linear_mipmap, repeat_enable;       // vooraf uitgerekende ruis (dorp.gd), 16 m breed
+float ruw_(vec2 p) { return texture(golf, p / 16.0).r; }
+float bult(vec2 p) { return ruw_(p) * 0.62 + ruw_(p.yx * 3.7 + 3.0) * 0.20; }
 
 float tot_baan(vec2 p) {
 	if (baan.z < 0.1) return 99.0;
@@ -46,7 +48,7 @@ void vertex() {
 
 void fragment() {
 	vec2 p = wp.xz;
-	float e = 0.04;
+	float e = 0.05;
 	float h = hoogte(p);
 	vec3 n = normalize(wn) + vec3(h - hoogte(p + vec2(e, 0.0)), 0.0, h - hoogte(p + vec2(0.0, e))) / e * 0.45;
 	vec3 f1;
@@ -55,7 +57,7 @@ void fragment() {
 	vec3 d2;
 	foto(SNEEUW, p, 2.3, f1, d1);
 	foto(SNEEUW, vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6), 7.1, f2, d2);          // tweede maat: geen herhaling te zien
-	vec3 c = vec3(0.80, 0.84, 0.90) * mix(vec3(1.0), f1, 0.35) * mix(vec3(1.0), f2, 0.35);
+	vec3 c = vec3(0.86, 0.89, 0.94) * mix(vec3(1.0), f1, 0.35) * mix(vec3(1.0), f2, 0.35);
 	float ruw = 0.8;
 	vec2 helling = d1.xy * 0.7 + d2.xy * 0.6;
 	float d = abs(tot_baan(p));
@@ -63,7 +65,7 @@ void fragment() {
 	c = mix(c, vec3(0.56, 0.59, 0.66), pad * 0.4);
 	// waar veel gelopen wordt is de sneeuw plat en vuil, en komen de keien erdoor
 	float plein = smoothstep(23.0, 18.0, abs(p.x)) * smoothstep(-1.5, 0.3, p.y) * smoothstep(17.0, 11.0, p.y) * keien;
-	float loop = fbm(p * 0.42 + 11.0) + smoothstep(3.0, 0.5, p.y) * 0.12 + pad * 0.06;
+	float loop = ruw_(p * 0.5 + 11.0) * 1.08 + smoothstep(3.0, 0.5, p.y) * 0.12 + pad * 0.06;
 	c = mix(c, vec3(0.50, 0.50, 0.53), plein * smoothstep(0.40, 0.62, loop) * 0.55);
 	vec3 fk;
 	vec3 dk;
