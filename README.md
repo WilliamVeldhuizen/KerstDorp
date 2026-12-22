@@ -23,8 +23,8 @@ De 3D-versie, met de regisseur er meteen bij:
     godot --path godot3d -- --venster --regisseur
     godot --path godot3d -- --venster --scherm rechts      op het meest rechtse scherm
 
-Elf dorpen: oud-Hollands, Giethoorn, de Alpen, de Breestraat, een kerstmarkt, Lapland, Victoriaans Engeland, peperkoekdorp,
-de Noordpool, een Noors vissersdorp en het ijs van Avercamp. Pijl omlaag en omhoog wisselt van dorp, spatie begint een nieuw verhaal.
+Twaalf dorpen: oud-Hollands, Giethoorn, de Alpen, de Breestraat, een kerstmarkt, Lapland, Victoriaans Engeland, peperkoekdorp,
+de Noordpool, een Noors vissersdorp, het ijs van Avercamp en de Kerkstraat in Jaarsveld. Pijl omlaag en omhoog wisselt van dorp, spatie begint een nieuw verhaal.
 
 Het stilstaande dorp is vooraf doorgerekend met Blender (`godot3d/platen/`). Iets aan een dorp veranderd? Reken het opnieuw door:
 
