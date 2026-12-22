@@ -2,9 +2,10 @@
 shader_type canvas_item;
 
 uniform sampler2D scherm : hint_screen_texture, filter_linear_mipmap;
-uniform int straal = 3;
-uniform float korrel = 0.05;
-uniform float vignet = 0.35;
+uniform int straal = 2;
+uniform float sterkte = 0.55;    // 0 = scherp beeld, 1 = alleen penseelvlakken
+uniform float korrel = 0.03;
+uniform float vignet = 0.25;
 
 float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -33,6 +34,7 @@ void fragment() {
 		float som = v.r + v.g + v.b;
 		if (som < beste) { beste = som; uit = gem; }
 	}
+	uit = mix(texture(scherm, uv).rgb, uit, sterkte);
 	float papier = fract(sin(dot(floor(FRAGCOORD.xy / 2.0), vec2(12.9898, 78.233))) * 43758.5453);
 	uit *= 1.0 - korrel * 0.5 + korrel * papier;
 	vec2 v = uv - 0.5;
