@@ -40,6 +40,7 @@ var gevallen := 0.0                       # 0 = staat, 1 = zit op zijn achterste
 var _vast := 0.0
 var _baan := 1.0
 var _rok := false
+var _houding := 0                          # hoe iemand erbij staat als hij niets doet
 var _loop_tempo := 1.0
 
 
@@ -65,7 +66,9 @@ func maak(uiterlijk: Dictionary, zaad: int) -> void:
 	var plat := Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.74)), Vector3.ZERO)     # een lijf is breder dan dik
 
 	_lijf = Node3D.new()
+	_lijf.scale = Vector3(1.15, 1.0, 1.18)        # dik ingepakt tegen de kou
 	add_child(_lijf)
+	_houding = _rng.randi() % 5
 	var b := Bouwer.new()
 	b.basis_xf = plat
 	if rok:                                      # lange rok, getailleerd jak
@@ -107,7 +110,7 @@ func maak(uiterlijk: Dictionary, zaad: int) -> void:
 
 	_hoofd = Node3D.new()
 	_hoofd.position.y = 1.50
-	_hoofd.scale = Vector3.ONE * (0.64 if kind else 0.53)
+	_hoofd.scale = Vector3(1.0 / 1.15, 1.0, 1.0 / 1.18) * (0.66 if kind else 0.55)
 	_lijf.add_child(_hoofd)
 	var h := Bouwer.new()
 	var baard: bool = soort == "man" and _rng.randf() < 0.55
@@ -365,10 +368,41 @@ func _beweeg(delta: float) -> void:
 				links = -0.5
 				_hoofd.rotation.y = sin(_fase * 0.3) * 0.35
 			_:
-				_hoofd.rotation.y = sin(_fase * 0.35) * 0.22
+				_hoofd.rotation.y = sin(_fase * 0.35) * 0.32
+				_hoofd.rotation.x = 0.05 * sin(_fase * 0.23)
+				_lijf.rotation.z = 0.035 * sin(_fase * 0.11)          # van het ene been op het andere
+				match _houding:
+					1:                                                 # handen in elkaar
+						el = -1.25
+						er = -1.25
+						links = -0.30
+						rechts = -0.34
+						zl = -0.24
+						zr = -0.24
+					2:                                                 # hand in de zij
+						er = -1.35
+						rechts = 0.35
+						zr = 0.55
+					3:                                                 # handen op de rug
+						el = -0.75
+						er = -0.75
+						links = 0.62
+						rechts = 0.62
+						zl = -0.10
+						zr = -0.10
+					4:                                                 # kleumen: armen voor de borst
+						el = -1.75
+						er = -1.65
+						links = -0.45
+						rechts = -0.50
+						zl = -0.30
+						zr = -0.30
 	else:
 		_hoofd.rotation = _hoofd.rotation.lerp(Vector3.ZERO, minf(1.0, delta * 5.0))
 	var t := minf(1.0, delta * 9.0)
+	var spreid := 0.055 * (1.0 - _gang) if not _rok else 0.0
+	_been[0].rotation.z = -spreid
+	_been[1].rotation.z = spreid
 	_arm[0].rotation.x = lerpf(_arm[0].rotation.x, links, t)
 	_arm[1].rotation.x = lerpf(_arm[1].rotation.x, rechts, t)
 	_elleboog[0].rotation.x = lerpf(_elleboog[0].rotation.x, el, t)

@@ -28,6 +28,9 @@ static var _materiaal: ShaderMaterial
 static var _fotos: Array = []
 static var _golf: FastNoiseLite
 
+static var uitlezen := false             # voor uitlezen.gd: losse spullen worden alleen genoteerd, niet gebouwd
+
+var dingen: Array = []                   # [naam, plek in het gebouw], zie Huis.spullen
 var basis_xf := Transform3D.IDENTITY     # verschuift alles wat hierna wordt toegevoegd
 var _v := PackedVector3Array()
 var _n := PackedVector3Array()
@@ -168,6 +171,8 @@ func klaar(ouder: Node3D) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
 	mi.material_override = materiaal()
+	if not dingen.is_empty():
+		mi.set_meta("dingen", dingen)
 	ouder.add_child(mi)
 	return mi
 

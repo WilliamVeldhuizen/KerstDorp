@@ -112,10 +112,10 @@ static func laag(n: Node3D, plan: Dictionary, uit: Dictionary) -> void:
 			dak[2] = true
 			b.blok(Vector3(w + 0.5, 0.3, lengte), m, dak, Vector3(hoek * kant, 0, 0))
 			var ll := lengte * 0.72
-			b.sneeuwdek(Vector3(w + 0.4, 0.3, ll), Vector3(w / 2, nok, -diep / 2) + langs * (ll / 2 - 0.1) + op * 0.27, Vector3(hoek * kant, 0, 0), 0.75)
+			b.sneeuwdek(Vector3(w + 0.4, 0.3, ll), Vector3(w / 2, nok, -diep / 2) + langs * (ll / 2 - 0.1) + op * 0.27, Vector3(hoek * kant, 0, 0), 0.5)
 		else:
 			var ll := lengte - 0.22
-			b.sneeuwdek(Vector3(w + 0.55, 0.34, ll), Vector3(w / 2, nok, -diep / 2) + langs * (ll / 2 - 0.1) + op * 0.22, Vector3(hoek * kant, 0, 0), 0.4)
+			b.sneeuwdek(Vector3(w + 0.55, 0.34, ll), Vector3(w / 2, nok, -diep / 2) + langs * (ll / 2 - 0.1) + op * 0.22, Vector3(hoek * kant, 0, 0), 0.22)
 	b.kussen(Vector3(w + 0.6, 0.35, 0.6), Vector3(w / 2, nok + 0.18, -diep / 2), Bouwer.VERS, Vector3.ZERO, 0.17)
 	ijspegels(b, w, Vector3(0, nok - sin(hoek) * lengte - 0.05, -diep / 2 + cos(hoek) * lengte), rng)
 	schoorsteen(n, b, Vector3(w * 0.8, nok - 0.6, -diep / 2 - 0.5), uit)
@@ -441,6 +441,9 @@ static func sneeuwwal(b: Bouwer, van: float, tot: float, deur_x: float, rng: Ran
 ## Klein spul voor de deur en op het plein.
 static func spullen(b: Bouwer, wat: String, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var draai := rng.randf_range(-0.3, 0.3)
+	if Bouwer.uitlezen and wat in ["ton", "bank", "mand", "kist"]:      # render_dorp.py zet er ingescande modellen neer
+		b.dingen.append([wat, b.basis_xf * Bouwer.xf(p, Vector3(0, draai, 0))])
+		return
 	var oud := [Color(0.42, 0.29, 0.19), Bouwer.PLANKEN, true]
 	match wat:
 		"ton":

@@ -44,7 +44,7 @@ static func kerstboom(n: Node3D, h: float, uit: Dictionary, rng: RandomNumberGen
 	var s := h / 8.5
 	b.cil(0.28 * s, 0.22 * s, 6.0 * s, Vector3.ZERO, [Color(0.17, 0.13, 0.10), Bouwer.BAST, false], 9)
 	b.klaar(n)
-	spar(n, h * 0.94, 3.0 * s, 30 if groot else 13, 21 if groot else 12, 0.62, rng)
+	spar(n, h * 0.94, 3.0 * s, 30 if groot else 13, 21 if groot else 12, 0.62, rng).set_meta("spar", [h * 0.94, 3.0 * s])
 	# kerstballen en lampjes in een spiraal
 	var ballen := Bouwer.new()
 	var aantal := 170 if groot else 34
@@ -64,7 +64,7 @@ static func kerstboom(n: Node3D, h: float, uit: Dictionary, rng: RandomNumberGen
 		var r := (0.55 if i % 2 == 0 else 0.23) * s
 		ster.append(Vector2(sin(i * PI / 5) * r, cos(i * PI / 5) * r))
 	ballen.plaat(ster, 0.12, Vector3(0, 8.75 * s, 0.06), [Color(1.0, 0.80, 0.42), Bouwer.LICHT, false])
-	ballen.klaar(n)
+	ballen.klaar(n).set_meta("ballen", true)
 	if groot:
 		Huis.lamp(n, Vector3(0, 1.0, 3.6), Color(1.0, 0.64, 0.28), 1.8, 8.0)
 		Huis.lamp(n, Vector3(1.5, 5.5, 3.0), Color(1.0, 0.8, 0.5), 2.2, 5.0)
@@ -305,6 +305,7 @@ static func lantaarn(n: Node3D, schaduw: bool) -> void:
 	n.add_child(glas)
 	var gb := Bouwer.new()
 	gb.cil(0.15, 0.24, 0.5, Vector3(0, 3.08, 0), [Color(1.0, 0.72, 0.3), Bouwer.LICHT, false], 4, Vector3(0, PI / 4, 0))
+	glas.set_meta("glas", true)
 	gb.klaar(glas).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	b.cil(0.34, 0.06, 0.26, Vector3(0, 3.58, 0), Bouwer.ZWART, 4, Vector3(0, PI / 4, 0))
 	b.kussen(Vector3(0.36, 0.14, 0.36), Vector3(0, 3.8, 0), Bouwer.VERS, Vector3.ZERO, 0.07)
@@ -342,6 +343,7 @@ static func bos(n: Node3D, rng: RandomNumberGenerator) -> void:
 			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * h), Vector3(x, heuvel(x, z) - 0.05 * h, z)))
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
+		mi.set_meta("bos", true)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.add_child(mi)
 

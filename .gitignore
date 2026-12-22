@@ -34,3 +34,6 @@ godot/geluid/
 
 # Godot-cache van de 3D-versie
 godot3d/.godot/
+
+# Blender en opgehaalde modellen voor render_dorp.py (groot, opnieuw op te halen met modellen_halen.py)
+gereedschap/

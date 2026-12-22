@@ -9,6 +9,7 @@ const Plein := preload("res://plein.gd")
 const Poppetje := preload("res://poppetje.gd")
 const Verhaal := preload("res://verhaal.gd")
 const Koppen := preload("res://koppen.gd")
+const Plaat := preload("res://plaat.gd")
 const KOP_PLEK := Vector3(0, 0.95, 0.72)        # waar de paardenkop op het lijf staat
 const KOP_MAAT := 4.0
 const KOP_KANTEL := 0.25
@@ -36,6 +37,11 @@ signal slee_gaat(rijdt: bool)
 
 var thema := "hollands"
 var licht := false
+var met_plaat := true                            # het vooraf doorgerekende dorp gebruiken als dat er is
+var plaat: Node3D
+var zon: DirectionalLight3D
+var vul: DirectionalLight3D
+var env: Environment
 var eerste_scene := ""
 var camera: Camera3D
 var voerman: Node3D
@@ -113,6 +119,14 @@ func _ready() -> void:
 			l.shadow_enabled = false
 	add_child(_verhaal)
 	_verhaal.begin()
+	if met_plaat and Plaat.bestaat(thema):
+		for r: Dictionary in _uit["ramen"]:
+			r["glas"] = (r["mesh"] as MeshInstance3D).material_override
+			r["vast"] = r["aan"] < 0.5                    # donker doorgerekend: kan niet aan
+		plaat = Plaat.new()
+		add_child(plaat)
+		plaat.maak(self)
+		_plaat_of_live()
 
 
 func _process(delta: float) -> void:
@@ -144,6 +158,7 @@ func _process(delta: float) -> void:
 		v = v.rotated(camera.basis.x, -hoog * delta * 0.5) * (1.0 + zoom * delta * 0.8)
 		if v.normalized().y > 0.03 and v.normalized().y < 0.97 and v.length() > 5.0 and v.length() < 70.0:
 			camera.look_at_from_position(_camera_doel + v, _camera_doel)
+			_plaat_of_live()
 
 
 func _koppel_verhaal() -> void:
@@ -174,6 +189,29 @@ func kies_standpunt(nr: int) -> void:
 	_camera_doel = s[1]
 	camera.look_at_from_position(s[0], s[1])
 	camera.fov = s[2]
+	_plaat_of_live()
+
+
+## De plaat klopt alleen vanaf standpunt 1; daarbuiten staat het dorp er live.
+func _plaat_of_live() -> void:
+	if plaat:
+		var s: Array = STANDPUNTEN[0]
+		var goed: bool = camera.position.distance_to(s[0]) < 0.02 and _camera_doel == s[1]
+		if goed != plaat.aan:
+			plaat.zet(goed)
+
+
+## Licht en effecten voor de plaat (alleen de mensen worden nog belicht) of voor het live dorp.
+func belicht(met: bool) -> void:
+	env.ssao_enabled = not licht and not met
+	env.ssil_enabled = not licht and not met
+	env.ssr_enabled = not licht and not met and thema != "breestraat"
+	env.volumetric_fog_enabled = not licht and not met
+	env.fog_enabled = not met
+	env.ambient_light_energy = 0.55 if met else 0.36
+	zon.light_energy = 0.60 if met else 0.95
+	zon.light_cull_mask = 1 if met else 0xFFFFF
+	vul.light_energy = 0.12 if met else 0.20
 
 
 # --- wereld ------------------------------------------------------------------------------------
@@ -181,10 +219,10 @@ func kies_standpunt(nr: int) -> void:
 func _maak_omgeving() -> void:
 	var lucht_mat := ShaderMaterial.new()
 	lucht_mat.shader = preload("res://shaders/lucht.gdshader")
-	lucht_mat.set_shader_parameter("maan", MAAN)
+	lucht_mat.set_shader_parameter("maan_plek", MAAN)
 	var lucht := Sky.new()
 	lucht.sky_material = lucht_mat
-	var env := Environment.new()
+	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = lucht
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -230,7 +268,7 @@ func _maak_omgeving() -> void:
 	we.environment = env
 	add_child(we)
 	# maanlicht van opzij en iets van achteren: sneeuwranden lichten op, schaduwen lopen over het plein
-	var zon := DirectionalLight3D.new()
+	zon = DirectionalLight3D.new()
 	zon.light_color = Color(0.66, 0.78, 1.0)
 	zon.light_energy = 0.95
 	zon.light_volumetric_fog_energy = 0.3
@@ -241,7 +279,7 @@ func _maak_omgeving() -> void:
 	zon.directional_shadow_max_distance = 75.0
 	add_child(zon)
 	zon.look_at_from_position(Vector3(20, 17, -7), Vector3.ZERO)
-	var vul := DirectionalLight3D.new()              # zwak licht van voren, anders verdwijnen de gevels
+	vul = DirectionalLight3D.new()              # zwak licht van voren, anders verdwijnen de gevels
 	vul.light_color = Color(0.72, 0.80, 1.0)
 	vul.light_energy = 0.20
 	vul.light_specular = 0.0
@@ -596,7 +634,21 @@ func _maak_lampjes() -> void:
 		mi.multimesh = mm
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("lampjes", true)
 		ouder.add_child(mi)
+
+
+## Alles wat nooit beweegt: dat rekent render_dorp.py vooraf door.
+func stilstaand() -> Array[GeometryInstance3D]:
+	var levend: Array = [_wieken, _kruk, _slee, _paard, _sleetje, hond, _verhaal, _wijzers.get("uur"), _wijzers.get("minuut")]
+	var lijst: Array[GeometryInstance3D] = []
+	for g: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		var n: Node = g
+		while n != self and not (n is Poppetje) and not n in levend:
+			n = n.get_parent()
+		if n == self and not g is GPUParticles3D and not g.is_queued_for_deletion():
+			lijst.append(g)
+	return lijst
 
 
 func _maak_gevellicht() -> void:
@@ -618,7 +670,7 @@ func _ramen(delta: float) -> void:
 		if not r["groot"]:
 			r["doel"] = 1.0 - float(r["doel"])
 	for r: Dictionary in _uit["ramen"]:
-		if r["aan"] != r["doel"]:
+		if r["aan"] != r["doel"] and not (plaat and plaat.aan and r["vast"]):
 			r["aan"] = move_toward(r["aan"], r["doel"], delta * 0.7)
 			(r["mesh"] as MeshInstance3D).set_instance_shader_parameter("aan", r["aan"])
 

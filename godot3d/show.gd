@@ -13,6 +13,7 @@ extends Node
 ##   godot --path godot3d -- --camera 2             ander standpunt (1 dorp, 2 plein, 3 rechts, 4 links, 5 van boven, 6 vooraan)
 ##   godot --path godot3d -- --licht                lichter voor een zwakke videokaart
 ##   godot --path godot3d -- --verf 1               hoe sterk het olieverffilter is: 0 (foto) tot 1 (schilderij); standaard 0.3
+##   godot --path godot3d -- --geen-plaat           het dorp live bouwen in plaats van de doorgerekende platen (render_dorp.py)
 ##   godot --path godot3d -- --geen-filter          zonder het geschilderde filter
 ##   godot --path godot3d -- --scherm rechts        op welk scherm: een nummer, of het meest rechtse
 ##   godot --path godot3d -- --stil                 zonder geluid
@@ -31,6 +32,7 @@ var _foto := ""
 var _foto_nr := 0
 var _klok := 0.0
 var _doek: SubViewport
+var _fijn := 1.0
 var _dorp: Node3D
 var _nr := 0
 var _verf: ShaderMaterial
@@ -49,7 +51,8 @@ func _ready() -> void:
 	_args = _lees_args()
 	Engine.set_meta("tempo", float(_args.get("tempo", 2.0 if _args.has("demo") else 1.0)))
 	_zet_venster()
-	_doek = _laag(Vector2i(W, H))
+	_fijn = 1.0 if _args.has("licht") else 1.5          # het dorp zelf in 1920x1080: de platen zijn zo scherp
+	_doek = _laag(Vector2i(int(W * _fijn), int(H * _fijn)))
 	_doek.own_world_3d = true
 	_doek.msaa_3d = Viewport.MSAA_2X if _args.has("licht") else Viewport.MSAA_4X
 	if _args.has("licht"):                          # minder pixels, daarna bijgescherpt
@@ -90,6 +93,7 @@ func _laad(nr: int) -> void:
 	_dorp = Dorp.new()
 	_dorp.thema = Dorp.DORPEN[_nr][0]
 	_dorp.licht = _args.has("licht")
+	_dorp.met_plaat = not _args.has("geen-plaat")
 	_dorp.eerste_scene = str(_args.get("scene", ""))
 	_dorp.regie = _regie
 	_dorp.zegt.connect(_ballon)
@@ -253,7 +257,7 @@ func _plaats_ballon(b: Control, delta: float) -> void:
 		b.queue_free()
 		return
 	b.modulate.a = minf(minf(1.0, tijd * 3.0), b.modulate.a + delta * 4.0)
-	var plek: Vector2 = _dorp.camera.unproject_position(wie.global_position + Vector3(0, 2.75, 0))
+	var plek: Vector2 = _dorp.camera.unproject_position(wie.global_position + Vector3(0, 2.75, 0)) / _fijn
 	b.position = (plek - Vector2(b.size.x / 2, b.size.y)).clamp(Vector2(8, 8), Vector2(W, H) - b.size - Vector2(8, 8))
 
 
