@@ -46,6 +46,7 @@ func maak(d: Node3D) -> void:
 		_mat.set_shader_parameter(wat[0], ImageTexture.create_from_image(Image.load_from_file(pad(dorp.thema).path_join(wat[1]))))
 	_mat.set_shader_parameter("maan_plek", dorp.MAAN)
 	_mat.set_shader_parameter("noorderlicht", 1.0 if dorp.thema in dorp.NOORDERLICHT else 0.0)
+	_mat.set_shader_parameter("open_water", 1.0 if dorp.thema in dorp.OPEN_WATER else 0.0)
 	_mat.render_priority = -100
 	_vlak = MeshInstance3D.new()
 	_vlak.mesh = QuadMesh.new()
@@ -67,7 +68,7 @@ func maak(d: Node3D) -> void:
 		_oud[l] = [e, l.omni_range, l.omni_attenuation]
 		if lantaarn or kraam:
 			var p := l.global_position
-			plekken.append(Vector4(p.x, p.y, p.z, 20.3 if lantaarn else 2.3))
+			plekken.append(Vector4(p.x, p.y, p.z, 20.3 if lantaarn else float(l.get_meta("watt", 90.0)) * 0.0254))
 			_lampen.append(l)
 		if lantaarn and not dorp.licht:
 			_paren.append([l, _lamp(l, false), _lamp(l, true)])

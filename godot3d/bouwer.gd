@@ -167,7 +167,8 @@ func klaar(ouder: Node3D) -> MeshInstance3D:
 	a[Mesh.ARRAY_TEX_UV2] = _t
 	a[Mesh.ARRAY_INDEX] = _i
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	if not _v.is_empty():
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
 	mi.material_override = materiaal()

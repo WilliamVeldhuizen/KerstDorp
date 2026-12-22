@@ -2,6 +2,7 @@
 // De spiegeling van lampjes en gevels komt van SSR (dorp.gd) en van de lampen zelf.
 shader_type spatial;
 #include "res://shaders/ruis.gdshaderinc"
+uniform float water = 0.0;            // 1 = open water in plaats van ijs
 varying vec2 p;
 void vertex() { p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
 
@@ -31,5 +32,9 @@ void fragment() {
 	SPECULAR = 0.6;
 	vec2 e = vec2(0.03, 0.0);
 	float h = fbm(p * 0.8);
+	if (water > 0.5) {
+		ALBEDO = vec3(0.012, 0.035, 0.055);
+		ROUGHNESS = 0.08;
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4((h - fbm(p * 0.8 + e.xy)) * 0.35, 1.0, (h - fbm(p * 0.8 + e.yx)) * 0.35, 0.0)).xyz);
 }

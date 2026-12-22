@@ -5,6 +5,7 @@ shader_type spatial;
 #include "res://shaders/materiaal.gdshaderinc"
 
 uniform vec4 baan = vec4(0.0, 7.6, 8.0, 4.8);     // midden x, midden z, straal x, straal z (0 = geen)
+uniform float baan_recht = 0.0;                   // halve lengte van het rechte stuk
 uniform float keien = 1.0;
 varying vec3 wp;
 varying vec3 wn;
@@ -15,7 +16,9 @@ float bult(vec2 p) { return ruw_(p) * 0.62 + ruw_(p.yx * 3.7 + 3.0) * 0.20; }
 
 float tot_baan(vec2 p) {
 	if (baan.z < 0.1) return 99.0;
-	vec2 q = (p - baan.xy) / baan.zw;
+	vec2 q = p - baan.xy;
+	q.x = sign(q.x) * max(0.0, abs(q.x) - baan_recht);
+	q /= baan.zw;
 	float l = max(length(q), 0.001);
 	return (l - 1.0) * l / max(length(q / baan.zw), 0.001);
 }

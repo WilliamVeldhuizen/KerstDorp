@@ -897,6 +897,17 @@ def ijsmateriaal():
     return k.klaar(k.n("BsdfPrincipled", i_Base_Color=k.meng(wit, kleur, SNEEUWKLEUR), i_Roughness=k.n("Mix", i_0=wit, i_2=0.09, i_3=0.8), i_Normal=n, i_IOR=1.33))
 
 
+def watermateriaal():
+    """Open water in de haven: bijna zwart, met kleine golfjes die de lampjes uitrekken."""
+    k = Knopen("water")
+    geo = k.t.nodes.new("ShaderNodeNewGeometry")
+    plek = geo.outputs["Position"]
+    plat = k.n("Mapping", i_Vector=plek, i_Scale=(0.55, 1.5, 1.0))
+    golf = k.reken("ADD", k.reken("MULTIPLY", k.ruis(1.1, 3, 0.55, plat), 0.10), k.reken("MULTIPLY", k.ruis(4.2, 2, 0.5, plat), 0.018))
+    n = k.n("Bump", i_Strength=0.55, i_Distance=1.0, i_Height=golf)
+    return k.klaar(k.n("BsdfPrincipled", i_Base_Color=(0.006, 0.022, 0.034), i_Roughness=0.05, i_Normal=n, i_IOR=1.33, i_Specular_IOR_Level=0.9))
+
+
 def licht():
     w = bpy.data.worlds.new("nacht")
     scene.world = w
@@ -929,6 +940,8 @@ def licht():
         k = np.array(l["kleur"]) ** 2.2
         if l["lantaarn"] >= 0:
             punt("lantaarn", l["plek"], k, 800.0, 0.09, "lantaarns")
+        elif "watt" in l:                                                             # kampvuur, vuurtoren
+            punt("vuur", l["plek"], k, l["watt"], 0.35, "lantaarns")
         elif l["energie"] < 3.0 and l["energie"] != 1.8 and l["bereik"] != 5.0:      # kramen, orgel, tent; gevels en boom krijgen echt licht
             punt("kraamlamp", l["plek"], k, 90.0, 0.08, "lantaarns")
 
@@ -1055,7 +1068,7 @@ for i, g in enumerate(D["dingen"]):
             rx, rz = xf[0, 0] * 1.12, xf[2, 2] * 1.12
             v = [(math.cos(a) * rx, math.sin(a) * rz, 0) for a in np.linspace(0, 2 * np.pi, 64, endpoint=False)]
         m = maak_mesh("ijs", v, [tuple(range(len(v)))])
-        m.materials.append(ijsmateriaal())
+        m.materials.append(watermateriaal() if D.get("open_water") else ijsmateriaal())
         ob = bpy.data.objects.new("ijs", m)
         ob.location = (xf[0, 3], -xf[2, 3], xf[1, 3])
         voeg_toe(ob)

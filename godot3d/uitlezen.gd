@@ -34,8 +34,11 @@ func _process(_d: float) -> bool:
 		var lantaarn: int = _dorp.lantaarns.find(l.get_parent())
 		if lantaarn < 0 and l.get_parent().has_meta("lamp"):
 			lantaarn = 99
-		_data["lampen"].append({"plek": _v(l.global_position), "kleur": [l.light_color.r, l.light_color.g, l.light_color.b],
-			"energie": l.get_meta("energie"), "bereik": l.omni_range, "lantaarn": lantaarn})
+		var lamp := {"plek": _v(l.global_position), "kleur": [l.light_color.r, l.light_color.g, l.light_color.b],
+			"energie": l.get_meta("energie"), "bereik": l.omni_range, "lantaarn": lantaarn}
+		if l.has_meta("watt"):
+			lamp["watt"] = l.get_meta("watt")
+		_data["lampen"].append(lamp)
 	var cam: Camera3D = _dorp.camera
 	var standen := []
 	for s: Array in Dorp.STANDPUNTEN:
@@ -43,10 +46,20 @@ func _process(_d: float) -> bool:
 	_data["standen"] = standen
 	_data["thema"] = _dorp.thema
 	_data["baan"] = [_dorp.baan.x, _dorp.baan.y, _dorp.baan.z, _dorp.baan.w]
+	if _dorp.baan_recht > 0.0:
+		_data["baan_recht"] = _dorp.baan_recht
+	if _dorp.thema in Dorp.OPEN_WATER:
+		_data["open_water"] = true
 	_data["keien"] = _dorp.keien
 	_data["water"] = _dorp.water
 	_data["eilanden"] = Dorp.EILANDEN.get(_dorp.thema, []).map(func(e: Rect2) -> Array: return [e.position.x, e.position.y, e.size.x, e.size.y])
 	_data["hindernissen"] = load("res://poppetje.gd").hindernissen.map(func(h: Array) -> Array: return [h[0].x, h[0].y, h[1]])
+	var pl := {}
+	for q: Array in [["gevecht", "gevecht"], ["pop", "poppenplek"], ["praat", "praatplek"]]:
+		var v: Vector3 = _dorp._verhaal.get(q[1])
+		if v != Vector3.INF:
+			pl[q[0]] = [v.x, v.z]
+	_data["plekken"] = pl
 	_data["deuren"] = _dorp._uit["deuren"].map(func(p: Vector3) -> Array: return _v(p))
 	var f := FileAccess.open(uit + ".json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(_data))
@@ -81,6 +94,8 @@ func _lees(g: GeometryInstance3D) -> void:
 		_data["dingen"].append({"soort": "kerstboom", "xf": _xf(t), "maat": g.get_meta("spar")})
 		return
 	var mi := g as MeshInstance3D
+	if mi.mesh.get_surface_count() == 0:                       # alleen losse spullen, die zijn hierboven al genoteerd
+		return
 	var mat := (mi.material_override if mi.material_override else mi.mesh.surface_get_material(0)) as ShaderMaterial
 	var soort := mat.shader.resource_path.get_file().get_basename() if mat else "?"
 	if soort == "raam":

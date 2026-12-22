@@ -229,6 +229,9 @@ func _process(delta: float) -> void:
 			return
 		"speel":
 			_speel(delta)
+		"trek":                                       # loopt; dorp.gd bepaalt waar
+			_gang = 1.0
+			_fase += delta * 3.6
 		"zit":
 			for i in 2:
 				_been[i].rotation.x = -1.4
@@ -504,12 +507,18 @@ func _in_gebied(p: Vector3) -> bool:
 	return gebied.size.x <= 0.0 or gebied.grow(1.2).has_point(Vector2(p.x, p.z))
 
 
+## Tot hoe ver naar voren iemand mag die een eigen stuk land heeft; verder ligt het water.
+func _kaderand(p: Vector3) -> float:
+	var rand := gebied.end.y + 0.7
+	return rand if gebied.size.x > 0.0 and p.z < rand + 2.5 else INF
+
+
 ## Voor verhaal.gd: loop hierheen en kijk daarna die kant op.
 func stuur(doel: Vector3, kijk := Vector3.INF, tempo := 1.0) -> void:
 	rol = "speel"
 	visible = true
 	gebaar = ""
-	_doel = doel
+	_doel = Vector3(doel.x, doel.y, minf(doel.z, _kaderand(doel)))
 	_doel_kijk = kijk
 	_loop_tempo = tempo
 	_vast = 0.0
@@ -555,6 +564,7 @@ func _speel(delta: float) -> void:
 		var stap := minf(snelheid * _loop_tempo * delta, d.length())
 		var oud := d.length()
 		position += r * stap
+		position.z = minf(position.z, _kaderand(position))
 		if (_doel - position).length() > oud - stap * 0.3:
 			_vast += delta
 		_gang = move_toward(_gang, 1.0 if gebaar != "duw" else 0.29, delta * 4.0)

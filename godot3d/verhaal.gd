@@ -10,7 +10,7 @@ const TITELS := {
 	"sneeuwpop": "Een sneeuwpop bouwen", "sneeuwballen": "Sneeuwballengevecht", "slee": "Een rondje met de arrenslee",
 	"koor": "Het koor zingt", "valpartij": "Glad ijs", "lantaarns": "De lantaarnopsteker", "hond": "De hond en de worst",
 	"kat": "De kat in de kerstboom", "oliebollen": "In de rij voor oliebollen",
-	"praatje": "Een praatje op het plein",
+	"praatje": "Een praatje op het plein", "kampvuur": "Verhalen bij het vuur", "helling": "Van de sleehelling",
 }
 
 ## Wat er in elk verhaal gezegd wordt: moment -> [wie en wanneer (voor de regisseur), eigen teksten].
@@ -26,7 +26,7 @@ const TEKSTEN := {
 		"hoed": ["meneer, als een sneeuwbal zijn hoge hoed van zijn hoofd gooit", ["Hé! Mijn hoed!"]],
 		"meedoen": ["meneer, raapt zijn hoed op en gooit terug", ["Nou, dan doe ik mee!"]],
 	},
-	"slee": {"begin": ["voerman van de arrenslee tegen zijn paard Bles", ["Hop, Bles! Een rondje om de boom!"]]},
+	"slee": {"begin": ["voerman van de arrenslee tegen zijn paard Bles", ["Hop, Bles! Een rondje door het dorp!"]]},
 	"koor": {"begin": ["dirigent, telt af", ["En... een, twee, drie!"]]},
 	"valpartij": {"au": ["schaatser die net op zijn achterste valt", ["Oei, glad hier!", "Au, mijn achterste!", "Niemand heeft het gezien..."]]},
 	"lantaarns": {
@@ -56,6 +56,16 @@ const TEKSTEN := {
 		"net": ["laatste klant, krijgt die ene nog", ["Oef, net op tijd."]],
 		"lekker": ["eerste klant, eet", ["Heerlijk!"]],
 	},
+	"kampvuur": {
+		"begin": ["iemand bij het kampvuur, begint een verhaal over vroeger", ["Vroeger was de sneeuw zo hoog als het dak.", "Heb ik al verteld van die ene winter?"]],
+		"vraag": ["kind bij het kampvuur, vraagt door", ["Hoe kwam u dan naar buiten?", "En toen?"]],
+		"clou": ["de verteller, met een grapje", ["Door de schoorsteen. Net als de Kerstman.", "Toen raakte ik mijn want kwijt. Die zoek ik nog."]],
+		"lach": ["een ander bij het vuur, gelooft er niets van", ["Elk jaar wordt die sneeuw hoger!", "Vorig jaar was het nog een sok."]],
+	},
+	"helling": {
+		"boven": ["kind boven op de sleehelling, klaar om te gaan", ["Van onderen! Daar kom ik!", "Drie... twee... een!"]],
+		"beneden": ["hetzelfde kind, beneden aangekomen", ["Nog een keer!", "Joehoe! Tot in het dal!"]],
+	},
 }
 
 const GEBAREN := ["", "zwaai", "klap", "wijs", "juich", "schrik", "hand_op_hoofd"]
@@ -79,6 +89,7 @@ var koor: Array = []
 var wandelaars: Array = []
 var kraam: Node3D                          # waar de rij voor oliebollen staat
 var koopman: Node3D
+var kampvuur: Array = []                   # wie er om het vuur zit
 var poppenplek := Vector3.INF
 var praatplek := Vector3.INF               # waar mensen een praatje maken
 var gevecht := Vector3.INF                 # midden van het sneeuwballengevecht
@@ -103,7 +114,7 @@ func begin(meteen := false) -> void:
 ## Neemt mensen, plekken en de sneeuwpop over van het vorige verhaal (na spatie).
 func neem_over(oud: Node) -> void:
 	_pop_klaar = oud.get("_pop") != null
-	for wat: String in ["dorp", "regie", "kinderen", "meneer", "schaatsers", "koor", "wandelaars", "kraam", "koopman", "poppenplek", "gevecht", "praatplek", "_pop", "_gehad"]:
+	for wat: String in ["dorp", "regie", "kinderen", "meneer", "schaatsers", "koor", "wandelaars", "kraam", "koopman", "kampvuur", "poppenplek", "gevecht", "praatplek", "_pop", "_gehad"]:
 		set(wat, oud.get(wat))
 
 
@@ -160,6 +171,10 @@ func _keuzes() -> Array:
 		k.append("hond")
 	if dorp.boom != Vector3.INF:
 		k.append("kat")
+	if kampvuur.size() >= 3:
+		k.append("kampvuur")
+	if not dorp._glijders.is_empty():
+		k.append("helling")
 	if kraam and wandelaars.size() >= 3:
 		k.append("oliebollen")
 	if praatplek != Vector3.INF and _rollen().size() >= 2:
@@ -519,6 +534,30 @@ func _scene_slee() -> void:
 	await _wacht(4.0)
 
 
+func _scene_kampvuur() -> void:
+	var kind: Node3D = kampvuur[1]
+	_zeg(kampvuur[0], "kampvuur", "begin", 3.6)
+	await _wacht(4.6)
+	_zeg(kind, "kampvuur", "vraag", 2.6)
+	await _wacht(3.4)
+	_zeg(kampvuur[0], "kampvuur", "clou", 3.6)
+	await _wacht(4.4)
+	_zeg(kampvuur[2], "kampvuur", "lach", 3.2)
+	await _wacht(4.0)
+
+
+func _scene_helling() -> void:
+	while true:                                 # wacht tot er iemand klaarzit
+		await _wacht(0.1)
+		if dorp._glijders.any(func(g: Dictionary) -> bool: return float(g["t"]) > 0.6 and float(g["t"]) < 1.0):
+			break
+	var kind: Node3D = dorp.glijder()
+	_zeg(kind, "helling", "boven", 2.4)
+	await _wacht(9.6)
+	_zeg(kind, "helling", "beneden", 2.4)
+	await _wacht(3.0)
+
+
 func _scene_koor() -> void:
 	var dirigent: Node3D = koor[0]
 	_zeg(dirigent, "koor", "begin", 3.0)
@@ -612,7 +651,8 @@ func _hond_naar(doel: Vector3, tempo: float) -> void:
 
 
 func _rond_boom(hoek: float) -> Vector3:
-	return dorp.boom + Vector3(cos(hoek) * 5.0, 0, sin(hoek) * 3.7)
+	var s := minf(1.0, float(dorp.boom_hoogte) / 9.0)
+	return dorp.boom + Vector3(cos(hoek) * 5.0 * s, 0, sin(hoek) * 3.7 * s)
 
 
 func _scene_hond() -> void:
@@ -640,7 +680,9 @@ func _scene_hond() -> void:
 		meneer.stuur(_rond_boom(hoek - 0.75), h.position, 2.7)
 		await _hond_naar(_rond_boom(hoek), 2.9)
 	var bij: Node3D = kinderen[0]
-	await _hond_naar(_rond_boom(1.7) + Vector3(0, 0, 1.4), 2.6)
+	var rust := _rond_boom(1.7) + Vector3(0, 0, 1.4)
+	rust.z = minf(rust.z, meneer._kaderand(rust))
+	await _hond_naar(rust, 2.6)
 	bij.stuur(h.position + Vector3(-1.1, 0, 0.4), h.position, 1.5)
 	meneer.stuur(h.position + Vector3(1.5, 0, 0.3), h.position, 1.0)
 	await _allemaal_er([bij, meneer], 12.0)

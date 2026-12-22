@@ -75,7 +75,8 @@ def maak(d, uit):
     bx, bz, rx, rz = d["baan"]
     spoor = np.zeros(vorm, np.float32)
     if rx > 0:
-        qx, qz = (x - bx) / rx, (z - bz) / rz
+        recht = d.get("baan_recht", 0.0)                        # halve lengte van het rechte stuk
+        qx, qz = np.sign(x - bx) * np.maximum(np.abs(x - bx) - recht, 0) / rx, (z - bz) / rz
         l = np.sqrt(qx ** 2 + qz ** 2) + 1e-3
         a = (l - 1) * l / np.sqrt((qx / rx) ** 2 + (qz / rz) ** 2 + 1e-6)
         a = a + 0.10 * ruis(rng, vorm, 3.0)
@@ -87,8 +88,12 @@ def maak(d, uit):
         for i in range(260):                                    # hoeven
             t = i / 260 * 2 * np.pi
             kant = 0.17 if i % 2 else -0.17
-            hx, hz = bx + np.cos(t) * (rx + kant), bz + np.sin(t) * (rz + kant)
+            hx, hz = bx + np.cos(t) * (rx + kant) + np.sign(np.cos(t)) * recht, bz + np.sin(t) * (rz + kant)
             stempel(sneeuw, hx + rng.normal() * 0.05, hz + rng.normal() * 0.05, np.arctan2(np.cos(t) * rz, -np.sin(t) * rx), 0.10, 0.085, 0.05)
+
+        for i in range(int(recht * 2 / 0.34)):                  # en op de rechte stukken
+            for s in (-1, 1):
+                stempel(sneeuw, bx - recht + i * 0.34 + rng.normal() * 0.05, bz + s * rz + (0.17 if i % 2 else -0.17) + rng.normal() * 0.05, 0.0 if s < 0 else np.pi, 0.10, 0.085, 0.05)
 
     def droog(px, pz):
         if not water:

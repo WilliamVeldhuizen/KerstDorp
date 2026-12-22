@@ -22,6 +22,7 @@ uniform vec4 voet[VOETEN];                     // plek en straal van wie op de g
 uniform int voeten = 0;
 uniform sampler2D spiegel : filter_linear, hint_default_transparent;
 uniform float ijs_hoogte = -100.0;
+uniform float open_water = 0.0;                // het water in de haven rimpelt
 uniform vec4 ijs_vorm = vec4(0.0, 0.0, 1000.0, 1000.0);
 
 varying vec3 deel_maan;                        // hoeveel licht een schaduw hier hooguit kan wegnemen
@@ -43,10 +44,16 @@ void fragment() {
 	vec3 w = (INV_VIEW_MATRIX * vec4(plek, 1.0)).xyz;
 	vec3 kijk = normalize(mat3(INV_VIEW_MATRIX) * richting);
 
-	vec3 maan = pow(texture(l_maan, SCREEN_UV).rgb, vec3(2.2)) * 2.0 * sterkte.x;
+	vec2 uv = SCREEN_UV;
+	if (open_water > 0.5 && !leeg && abs(w.y - ijs_hoogte) < 0.05) {
+		vec2 g = w.xz * vec2(1.1, 2.6);
+		uv.x += (ruis(g + vec2(TIME * 0.22, TIME * 0.35)) - 0.5) * 0.0045;
+		uv.y += (ruis(g * 1.7 + vec2(5.0 - TIME * 0.18, TIME * 0.42)) - 0.5) * 0.0060;
+	}
+	vec3 maan = pow(texture(l_maan, uv).rgb, vec3(2.2)) * 2.0 * sterkte.x;
 	vec3 c = maan;
-	c += pow(texture(l_ramen, SCREEN_UV).rgb, vec3(3.0)) * 16.0 * sterkte.y;
-	c += pow(texture(l_lampjes, SCREEN_UV).rgb, vec3(3.0)) * 16.0 * sterkte.w;
+	c += pow(texture(l_ramen, uv).rgb, vec3(3.0)) * 16.0 * sterkte.y;
+	c += pow(texture(l_lampjes, uv).rgb, vec3(3.0)) * 16.0 * sterkte.w;
 	vec3 n = normalize(texture(normaal, SCREEN_UV).rgb * 2.0 - 1.0 + vec3(0.0, 1e-4, 0.0));
 	float som = 1e-6;
 	float over = 0.0;
@@ -59,7 +66,7 @@ void fragment() {
 			over += e * lamp_aan[i];
 		}
 	}
-	vec3 lantaarns = pow(texture(l_lantaarns, SCREEN_UV).rgb, vec3(3.0)) * 16.0 * sterkte.z;
+	vec3 lantaarns = pow(texture(l_lantaarns, uv).rgb, vec3(3.0)) * 16.0 * sterkte.z;
 	c += lantaarns * (leeg ? 1.0 : over / som);
 	deel_maan = leeg ? vec3(0.0) : maan * 0.62;
 	deel_lamp = leeg ? vec3(0.0) : min(lantaarns, vec3(1.5)) * 0.9 / som;
