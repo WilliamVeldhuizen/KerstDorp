@@ -60,6 +60,7 @@ var boom_hoogte := 0.0
 var lantaarns: Array = []
 var _slee_hinder := [[Vector2(-100, 0), 1.5], [Vector2(-100, 0), 1.3]]
 var _baasje: Node3D
+var regie: Node
 var _verhaal: Node
 var _klok := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -75,6 +76,7 @@ func _ready() -> void:
 	_verhaal = Verhaal.new()
 	_verhaal.dorp = self
 	_verhaal.eerst = eerste_scene
+	_verhaal.regie = regie
 	_koppel_verhaal()
 	if thema == "giethoorn":
 		baan = Vector4.ZERO
@@ -143,6 +145,11 @@ func _process(delta: float) -> void:
 func _koppel_verhaal() -> void:
 	_verhaal.zegt.connect(func(w: Node3D, t: String, s: float) -> void: zegt.emit(w, t, s))
 	_verhaal.begint.connect(func(naam: String) -> void: verhaal_begint.emit(naam))
+
+
+## Welke verhalen en rollen er in dit dorp zijn, voor de regisseur.
+func kan() -> Dictionary:
+	return _verhaal.kan()
 
 
 ## Breekt het lopende verhaal af en begint meteen een ander.
@@ -409,6 +416,7 @@ func _bouw_giethoorn() -> void:
 	_wandelaars(5, rechts)
 	_kinderen(6, Vector3(1.0, 0, 4.6), midden)
 	_verhaal.gevecht = Vector3(1.0, 0, 4.4)
+	_verhaal.praatplek = Vector3(1.0, 0, 4.9)
 	_schaatsers(8, Vector3(0.0, -0.3, 11.2), 14.5, 2.5)
 	for x: float in [-7.6, 10.6]:                              # iemand die vanaf de brug staat te kijken
 		_pop("kijk", Vector3(x, 1.33, 5.2), Vector3(x + 1.5, 0, 14), _kleding(int(x) + 11))
@@ -496,6 +504,7 @@ func _plein(huisjes: bool, vijver: bool) -> void:
 	_wandelaars(12, Rect2())
 	_kinderen(6, Vector3(-2.0, 0, 13.8), Rect2())
 	_verhaal.gevecht = Vector3(2.2, 0, 14.7)
+	_verhaal.praatplek = Vector3(0.6, 0, 12.6)
 	_verhaal.poppenplek = Vector3(-7.2, 0, 14.0)
 	_hinder(-7.2, 14.0, 0.7)
 	_huisdieren()

@@ -18,6 +18,10 @@ elke tien minuten wat er gebeurt. Zie `CLAUDE.md` voor de keuzes en het bouwplan
     godot --path godot -- --venster                  in een venster
     godot --path godot                               fullscreen op het beamerscherm
 
+De 3D-versie, met de regisseur er meteen bij:
+
+    godot --path godot3d -- --venster --regisseur
+
 Is er een `kalibratie.json`, dan trekt de show het beeld per vlak papier recht; `-- --zonder-kalibratie`
 slaat dat over. Escape sluit af, F12 bewaart een schermafdruk. De beelden staan in `godot/beeld/`;
 `python show.py --venster` is de eenvoudige testversie in pygame.

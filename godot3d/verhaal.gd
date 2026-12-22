@@ -1,6 +1,7 @@
 extends Node
 ## Kleine verhaaltjes in het 3D-dorp. Er speelt er altijd maar een tegelijk; daartussen is het rustig.
-## Kiezen: --scene <naam uit TITELS>; anders wisselen ze af. Spatie begint meteen een ander verhaal.
+## Kiezen: --scene <naam uit TITELS>; anders bepaalt het draaiboek van de regisseur (regie.gd) de volgorde en de
+## teksten, en zonder draaiboek wisselen ze af. Spatie begint meteen een ander verhaal.
 
 const Bouwer := preload("res://bouwer.gd")
 const Poppetje := preload("res://poppetje.gd")
@@ -9,12 +10,68 @@ const TITELS := {
 	"sneeuwpop": "Een sneeuwpop bouwen", "sneeuwballen": "Sneeuwballengevecht", "slee": "Een rondje met de arrenslee",
 	"koor": "Het koor zingt", "valpartij": "Glad ijs", "lantaarns": "De lantaarnopsteker", "hond": "De hond en de worst",
 	"kat": "De kat in de kerstboom", "oliebollen": "In de rij voor oliebollen",
+	"praatje": "Een praatje op het plein",
 }
+
+## Wat er in elk verhaal gezegd wordt: moment -> [wie en wanneer (voor de regisseur), eigen teksten].
+const TEKSTEN := {
+	"sneeuwpop": {
+		"smelt": ["kind, als er al een sneeuwpop staat die eerst weg moet", ["Deze smelt, we maken een nieuwe!"]],
+		"begin": ["kind, roept de anderen erbij", ["Kom, we maken een sneeuwpop!"]],
+		"klaar": ["kind, als de pop met wortelneus, sjaal en hoge hoed klaar is; bijvoorbeeld zijn naam", ["Hij heet Sjaak!", "Wat een mooie neus!", "Hij lijkt op opa!", "Klaar! Mooi hè?"]],
+	},
+	"sneeuwballen": {
+		"begin": ["kind, begint het gevecht", ["Sneeuwballengevecht!"]],
+		"raak": ["kind dat geraakt wordt", ["Raak!"]],
+		"hoed": ["meneer, als een sneeuwbal zijn hoge hoed van zijn hoofd gooit", ["Hé! Mijn hoed!"]],
+		"meedoen": ["meneer, raapt zijn hoed op en gooit terug", ["Nou, dan doe ik mee!"]],
+	},
+	"slee": {"begin": ["voerman van de arrenslee tegen zijn paard Bles", ["Hop, Bles! Een rondje om de boom!"]]},
+	"koor": {"begin": ["dirigent, telt af", ["En... een, twee, drie!"]]},
+	"valpartij": {"au": ["schaatser die net op zijn achterste valt", ["Oei, glad hier!", "Au, mijn achterste!", "Niemand heeft het gezien..."]]},
+	"lantaarns": {
+		"wind": ["meneer, als de wind de lantaarns uitblaast", ["Hoei, wat een wind!"]],
+		"vlammetje": ["meneer, gaat ze een voor een weer aansteken", ["Geen zorgen, ik heb een vlammetje."]],
+		"klaar": ["meneer, als alles weer brandt", ["Zo. Weer licht in de duisternis."]],
+	},
+	"hond": {
+		"worst": ["meneer, blij met de worst in zijn hand", ["Mmm, een lekkere worst voor vanavond."]],
+		"dief": ["meneer, als de hond de worst pakt en wegrent", ["Hé! Mijn worst! Kom terug!"]],
+		"moe": ["meneer, buiten adem na een rondje om de boom", ["Pff... poeh..."]],
+		"troost": ["kind, neemt het op voor de hond", ["Hij had gewoon honger, meneer."]],
+		"goed": ["meneer, vergeeft het de hond", ["Vooruit dan. Het is kerst."]],
+	},
+	"kat": {
+		"help": ["kind, wijst naar de kat Poekie hoog in de kerstboom", ["Poekie zit in de kerstboom!"]],
+		"ladder": ["meneer, haalt een ladder", ["Rustig maar, ik haal hem wel."]],
+		"dank": ["kind, krijgt Poekie terug", ["Poekie! Dank u wel, meneer!"]],
+	},
+	"oliebollen": {
+		"roep": ["verkoper achter de kraam, prijst de oliebollen aan", ["Verse oliebollen! Warm uit de pan!"]],
+		"bestel1": ["eerste klant", ["Twee met poedersuiker, graag!"]],
+		"bestel2": ["tweede klant", ["Voor mij met krenten."]],
+		"bestel3": ["derde klant", ["Een zak vol, het is koud!"]],
+		"bestel4": ["vierde klant", ["Doe mij er ook maar een."]],
+		"laatste": ["verkoper, heeft er nog maar een", ["Dit is de allerlaatste!"]],
+		"net": ["laatste klant, krijgt die ene nog", ["Oef, net op tijd."]],
+		"lekker": ["eerste klant, eet", ["Heerlijk!"]],
+	},
+}
+
+const GEBAREN := ["", "zwaai", "klap", "wijs", "juich", "schrik", "hand_op_hoofd"]
+
+## Praatjes voor als er geen draaiboek is.
+const PRAATJES := [
+	[["buurvrouw", "Ruik je dat? Appeltaart!", ""], ["buurman", "Die is van mij. Ik laat hem afkoelen.", ""], ["buurvrouw", "Op de vensterbank? Met die hond?", "wijs"], ["buurman", "O nee, de hond!", "hand_op_hoofd"]],
+	[["kind", "Meneer, bestaat de Kerstman echt?", ""], ["meneer", "Ik heb hem mijn hoed geleend.", ""], ["vriendje", "Wauw!", "juich"], ["meneer", "Hij stond hem beter dan mij.", ""]],
+	[["meneer", "Het gaat vannacht vriezen.", "wijs"], ["buurvrouw", "Dat zei je gisteren ook.", ""], ["meneer", "En had ik gelijk?", ""], ["buurvrouw", "Mijn neus zegt van wel.", ""]],
+]
 
 signal begint(naam: String)
 signal zegt(wie: Node3D, tekst: String, seconden: float)
 
 var dorp: Node3D
+var regie: Node                           # geeft de verhalen uit het draaiboek, zie regie.gd
 var kinderen: Array = []
 var meneer: Node3D
 var schaatsers: Array = []
@@ -23,12 +80,14 @@ var wandelaars: Array = []
 var kraam: Node3D                          # waar de rij voor oliebollen staat
 var koopman: Node3D
 var poppenplek := Vector3.INF
+var praatplek := Vector3.INF               # waar mensen een praatje maken
 var gevecht := Vector3.INF                 # midden van het sneeuwballengevecht
 var eerst := ""
 var _rng := RandomNumberGenerator.new()
 var _pop: Node3D                           # de sneeuwpop die er nu staat
 var _pop_klaar := false
 var _gehad: Array = []
+var _boek := {}                            # dit verhaal volgens het draaiboek: titel, teksten, gesprek
 var _spullen: Array = []
 var _hoed_van: Node3D                      # waar de hoed van meneer hoort, zolang hij los is
 var _hoed_stand := Transform3D.IDENTITY
@@ -44,7 +103,7 @@ func begin(meteen := false) -> void:
 ## Neemt mensen, plekken en de sneeuwpop over van het vorige verhaal (na spatie).
 func neem_over(oud: Node) -> void:
 	_pop_klaar = oud.get("_pop") != null
-	for wat: String in ["dorp", "kinderen", "meneer", "schaatsers", "koor", "wandelaars", "kraam", "koopman", "poppenplek", "gevecht", "_pop", "_gehad"]:
+	for wat: String in ["dorp", "regie", "kinderen", "meneer", "schaatsers", "koor", "wandelaars", "kraam", "koopman", "poppenplek", "gevecht", "praatplek", "_pop", "_gehad"]:
 		set(wat, oud.get(wat))
 
 
@@ -103,7 +162,45 @@ func _keuzes() -> Array:
 		k.append("kat")
 	if kraam and wandelaars.size() >= 3:
 		k.append("oliebollen")
+	if praatplek != Vector3.INF and _rollen().size() >= 2:
+		k.append("praatje")
 	return k
+
+
+## Wie er mee kan doen aan een praatje: naam -> poppetje.
+func _rollen() -> Dictionary:
+	var r := {}
+	if meneer:
+		r["meneer"] = meneer
+	if kinderen.size() >= 2:
+		r["kind"] = kinderen[0]
+		r["vriendje"] = kinderen[1]
+	for p: Node3D in wandelaars:
+		var naam := "buurvrouw" if p._rok else "buurman"
+		if not r.has(naam):
+			r[naam] = p
+	if kraam and koopman:
+		r["koopvrouw" if koopman._rok else "koopman"] = koopman
+	return r
+
+
+## Wat de regisseur over dit dorp moet weten.
+func kan() -> Dictionary:
+	var v := {}
+	for naam in _keuzes():
+		var momenten := {}
+		for m: String in TEKSTEN.get(naam, {}):
+			momenten[m] = {"wie": TEKSTEN[naam][m][0], "voorbeeld": TEKSTEN[naam][m][1][0]}
+		v[naam] = {"gaat_over": TITELS[naam], "momenten": momenten}
+	return {"verhalen": v, "rollen": _rollen().keys(), "gebaren": GEBAREN.slice(1)}
+
+
+## Laat iemand de tekst van dit moment zeggen: die van de regisseur, of anders een eigen tekst.
+func _zeg(wie: Node3D, verhaal: String, moment: String, seconden: float) -> void:
+	var tekst: String = _boek.get("teksten", {}).get(moment, "")
+	if tekst == "":
+		tekst = (TEKSTEN[verhaal][moment][1] as Array).pick_random()
+	zegt.emit(wie, tekst, maxf(seconden, 1.4 + tekst.length() * 0.05))
 
 
 func _draai(meteen: bool) -> void:
@@ -114,6 +211,10 @@ func _draai(meteen: bool) -> void:
 			return
 		var wat: String = eerst if eerst in keus else ""
 		eerst = ""
+		_boek = {}
+		if wat == "" and regie:
+			_boek = regie.volgende(keus)
+			wat = _boek.get("verhaal", "")
 		if wat == "":                            # eerst alles een keer, dan pas herhalen
 			var nog := keus.filter(func(k: String) -> bool: return k not in _gehad)
 			if nog.is_empty():
@@ -121,8 +222,13 @@ func _draai(meteen: bool) -> void:
 				_gehad = [_gehad.back()]
 			wat = nog.pick_random()
 		_gehad.append(wat)
-		print("scene: ", wat)
-		begint.emit(TITELS[wat])
+		var titel: String = _boek.get("titel", "")
+		if titel == "":
+			titel = TITELS[wat]
+		print("scene: ", wat, "" if _boek.is_empty() else "  (regisseur: %s)" % titel)
+		begint.emit(titel)
+		if regie:
+			regie.gespeeld("%s (%s)" % [titel, wat])
 		await call("_scene_" + wat)
 		_spullen = _spullen.filter(func(n) -> bool: return is_instance_valid(n))
 		await _wacht(_rng.randf_range(12.0, 25.0))
@@ -152,7 +258,7 @@ func _scene_sneeuwpop() -> void:
 	if _pop:                                    # de oude is wat scheefgezakt: eerst opruimen
 		k[0].stuur(poppenplek + Vector3(0.9, 0, 1.0), poppenplek, 1.3)
 		await _allemaal_er([k[0]])
-		zegt.emit(k[0], "Deze smelt, we maken een nieuwe!", 3.0)
+		_zeg(k[0], "sneeuwpop", "smelt", 3.0)
 		k[0].gebaar = "duw"
 		var oud := _pop
 		_pop = null
@@ -166,7 +272,7 @@ func _scene_sneeuwpop() -> void:
 	dorp.add_child(pop)
 	_pop = pop
 	_pop_klaar = false
-	zegt.emit(k[0], "Kom, we maken een sneeuwpop!", 3.0)
+	_zeg(k[0], "sneeuwpop", "begin", 3.0)
 	var stralen := [0.72, 0.52, 0.36]
 	var hoogtes := [0.6, 1.5, 2.16]
 	var richting := [Vector3(1, 0, 0.12), Vector3(-0.75, 0, 0.55), Vector3(0.7, 0, 0.6)]
@@ -224,7 +330,7 @@ func _scene_sneeuwpop() -> void:
 		k[stap % 3].gebaar = ""
 		stap += 1
 	_pop_klaar = true
-	zegt.emit(k[1], ["Hij heet Sjaak!", "Wat een mooie neus!", "Hij lijkt op opa!", "Klaar! Mooi hè?"].pick_random(), 3.5)
+	_zeg(k[1], "sneeuwpop", "klaar", 3.5)
 	for p in k:
 		p.gebaar = "juich"
 	await _wacht(3.0)
@@ -286,7 +392,7 @@ func _scene_sneeuwballen() -> void:
 	for i in k.size():
 		var kant := -1.0 if i % 2 == 0 else 1.0
 		k[i].stuur(gevecht + Vector3(kant * 3.6, 0, (int(i / 2.0) - 1) * 0.9), gevecht, 1.3)
-	zegt.emit(k[1], "Sneeuwballengevecht!", 3.0)
+	_zeg(k[1], "sneeuwballen", "begin", 3.0)
 	await _allemaal_er(k)
 	for p in k:
 		p.gebaar = "schuil"
@@ -300,7 +406,7 @@ func _scene_sneeuwballen() -> void:
 		if _rng.randf() < 0.6:
 			doelwit.gebaar = "schrik"
 			if beurt == 4:
-				zegt.emit(doelwit, "Raak!", 2.0)
+				_zeg(doelwit, "sneeuwballen", "raak", 2.0)
 		await _wacht(0.7)
 		werper.gebaar = "schuil"
 		await _wacht(_rng.randf_range(0.3, 1.0))
@@ -327,7 +433,7 @@ func _scene_sneeuwballen() -> void:
 		p.gebaar = ""
 		p.kijk(meneer.position)
 	await _wacht(1.2)
-	zegt.emit(meneer, "Hé! Mijn hoed!", 3.0)
+	_zeg(meneer, "sneeuwballen", "hoed", 3.0)
 	await _wacht(3.2)
 	meneer.stuur(landing + Vector3(0.55, 0, 0), landing, 1.0)
 	await _allemaal_er([meneer], 6.0)
@@ -339,7 +445,7 @@ func _scene_sneeuwballen() -> void:
 	meneer.gebaar = ""
 	meneer.kijk(raak.position)
 	await _wacht(1.0)
-	zegt.emit(meneer, "Nou, dan doe ik mee!", 3.0)
+	_zeg(meneer, "sneeuwballen", "meedoen", 3.0)
 	await _wacht(1.2)
 	await _gooi(meneer, raak.global_position + Vector3(0, 1.1, 0))
 	raak.gebaar = "schrik"
@@ -407,7 +513,7 @@ func _plof(plek: Vector3) -> void:
 func _scene_slee() -> void:
 	dorp.slee_rijdt(true)
 	await _wacht(3.0)
-	zegt.emit(dorp.voerman, "Hop, Bles! Een rondje om de boom!", 3.5)
+	_zeg(dorp.voerman, "slee", "begin", 3.5)
 	await _wacht(38.0)
 	dorp.slee_rijdt(false)
 	await _wacht(4.0)
@@ -415,7 +521,7 @@ func _scene_slee() -> void:
 
 func _scene_koor() -> void:
 	var dirigent: Node3D = koor[0]
-	zegt.emit(dirigent, "En... een, twee, drie!", 3.0)
+	_zeg(dirigent, "koor", "begin", 3.0)
 	await _wacht(2.0)
 	dirigent.rol = "dirigeer"
 	for i in range(1, koor.size()):
@@ -433,7 +539,7 @@ func _scene_valpartij() -> void:
 	var t := _tween()
 	t.tween_property(p, "gevallen", 1.0, 0.45).set_ease(Tween.EASE_IN)
 	await _wacht(0.7)
-	zegt.emit(p, ["Oei, glad hier!", "Au, mijn achterste!", "Niemand heeft het gezien..."].pick_random(), 3.2)
+	_zeg(p, "valpartij", "au", 3.2)
 	await _wacht(4.5)
 	t = _tween()
 	t.tween_property(p, "gevallen", 0.0, 1.4)
@@ -449,13 +555,13 @@ func _lantaarn(paal: Node3D, aan: float) -> void:
 
 
 func _scene_lantaarns() -> void:
-	zegt.emit(meneer, "Hoei, wat een wind!", 2.5)
+	_zeg(meneer, "lantaarns", "wind", 2.5)
 	await _wacht(1.2)
 	for l in dorp.lantaarns:                    # een voor een uitgewaaid
 		_tween().tween_method(func(v: float) -> void: _lantaarn(l, v), 1.0, 0.0, 0.7)
 		await _wacht(0.35)
 	await _wacht(1.0)
-	zegt.emit(meneer, "Geen zorgen, ik heb een vlammetje.", 3.2)
+	_zeg(meneer, "lantaarns", "vlammetje", 3.2)
 	var stok: Node3D = meneer.in_hand()
 	_spullen.append(stok)
 	var b := Bouwer.new()
@@ -474,7 +580,7 @@ func _scene_lantaarns() -> void:
 		_tween().tween_method(func(v: float) -> void: _lantaarn(l, v), 0.0, 1.0, 0.9)
 		await _wacht(0.9)
 		meneer.gebaar = ""
-	zegt.emit(meneer, "Zo. Weer licht in de duisternis.", 3.0)
+	_zeg(meneer, "lantaarns", "klaar", 3.0)
 	await _wacht(3.0)
 	stok.queue_free()
 	meneer.laat_los()
@@ -516,7 +622,7 @@ func _scene_hond() -> void:
 	var worst: Node3D = meneer.in_hand()
 	_spullen.append(worst)
 	_worst(worst)
-	zegt.emit(meneer, "Mmm, een lekkere worst voor vanavond.", 3.2)
+	_zeg(meneer, "hond", "worst", 3.2)
 	await _wacht(2.6)
 	dorp.hond_los = true
 	h.visible = true
@@ -527,7 +633,7 @@ func _scene_hond() -> void:
 	_worst(buit)
 	buit.rotation = Vector3(-1.1, 0, 0.5)
 	meneer.gebaar = "schrik"
-	zegt.emit(meneer, "Hé! Mijn worst! Kom terug!", 3.0)
+	_zeg(meneer, "hond", "dief", 3.0)
 	# een rondje om de boom, meneer erachteraan
 	for i in range(1, 17):
 		var hoek := 1.0 + i * TAU / 15.0
@@ -538,14 +644,14 @@ func _scene_hond() -> void:
 	bij.stuur(h.position + Vector3(-1.1, 0, 0.4), h.position, 1.5)
 	meneer.stuur(h.position + Vector3(1.5, 0, 0.3), h.position, 1.0)
 	await _allemaal_er([bij, meneer], 12.0)
-	zegt.emit(meneer, "Pff... poeh...", 2.0)
+	_zeg(meneer, "hond", "moe", 2.0)
 	await _wacht(2.2)
-	zegt.emit(bij, "Hij had gewoon honger, meneer.", 2.8)
+	_zeg(bij, "hond", "troost", 2.8)
 	for i in 5:                                 # de worst wordt steeds kleiner
 		buit.scale = Vector3.ONE * (1.0 - i * 0.2)
 		await _wacht(0.6)
 	buit.queue_free()
-	zegt.emit(meneer, "Vooruit dan. Het is kerst.", 3.0)
+	_zeg(meneer, "hond", "goed", 3.0)
 	await _wacht(3.2)
 	dorp.hond_los = false
 	bij.laat_los()
@@ -614,11 +720,11 @@ func _scene_kat() -> void:
 	zegt.emit(kat, "Miauw!", 2.2)
 	await _wacht(1.6)
 	kind.gebaar = "wijs"
-	zegt.emit(kind, "Poekie zit in de kerstboom!", 3.0)
+	_zeg(kind, "kat", "help", 3.0)
 	var voet := boom + Vector3(0.05, 0, 2.95 * s + 0.75)
 	meneer.stuur(voet + Vector3(0, 0, 0.35), tak, 1.7)
 	await _allemaal_er([meneer], 25.0)
-	zegt.emit(meneer, "Rustig maar, ik haal hem wel.", 2.8)
+	_zeg(meneer, "kat", "ladder", 2.8)
 	var top := Vector3(voet.x, hoog, boom.z + straal + 0.3)
 	var ladder := _maak_ladder(voet, top)
 	ladder.scale = Vector3(1, 0.02, 1)
@@ -641,7 +747,7 @@ func _scene_kat() -> void:
 	kat.rotation.y = -PI / 2
 	kind.gebaar = "juich"
 	vriend.gebaar = "juich"
-	zegt.emit(kind, "Poekie! Dank u wel, meneer!", 3.0)
+	_zeg(kind, "kat", "dank", 3.0)
 	await _wacht(3.0)
 	ladder.queue_free()
 	meneer.laat_los()
@@ -671,21 +777,20 @@ func _scene_oliebollen() -> void:
 	var rij := wandelaars.duplicate()
 	rij.sort_custom(func(a, c) -> bool: return a.position.distance_to(voor) < c.position.distance_to(voor))
 	rij = rij.slice(0, 5)
-	zegt.emit(koopman, "Verse oliebollen! Warm uit de pan!", 3.2)
+	_zeg(koopman, "oliebollen", "roep", 3.2)
 	for i in rij.size():
 		rij[i].stuur(_rijplek(i), _rijplek(i - 1) if i > 0 else voor, 1.5)
 		await _wacht(0.8)
 	await _allemaal_er(rij, 25.0)
-	var teksten := ["Twee met poedersuiker, graag!", "Voor mij met krenten.", "Een zak vol, het is koud!", "Doe mij er ook maar een."]
 	var klaar: Array = []
 	while not rij.is_empty():
 		var p: Node3D = rij.pop_front()
 		if rij.is_empty():
-			zegt.emit(koopman, "Dit is de allerlaatste!", 2.6)
+			_zeg(koopman, "oliebollen", "laatste", 2.6)
 			await _wacht(2.8)
-			zegt.emit(p, "Oef, net op tijd.", 2.4)
+			_zeg(p, "oliebollen", "net", 2.4)
 		else:
-			zegt.emit(p, teksten[klaar.size() % teksten.size()], 2.6)
+			_zeg(p, "oliebollen", "bestel%d" % (klaar.size() % 4 + 1), 2.6)
 		await _wacht(2.4)
 		var bol: Node3D = p.in_hand()
 		_spullen.append(bol)
@@ -700,10 +805,57 @@ func _scene_oliebollen() -> void:
 			rij[i].stuur(_rijplek(i), _rijplek(i - 1) if i > 0 else voor, 1.0)
 		await _wacht(1.8)
 		p.gebaar = "eet"
-	zegt.emit(klaar[0], "Heerlijk!", 2.2)
+	_zeg(klaar[0], "oliebollen", "lekker", 2.2)
 	await _wacht(3.5)
 	for p: Node3D in klaar:
 		p.laat_los()
 	for n in _spullen:
 		if is_instance_valid(n):
 			n.queue_free()
+
+
+# --- praatje: het gesprek komt van de regisseur --------------------------------------------------
+
+func _scene_praatje() -> void:
+	var rollen := _rollen()
+	var kan_mee := func(r: Dictionary) -> bool: return rollen.has(r["wie"])
+	var gesprek: Array = (_boek.get("gesprek", []) as Array).filter(kan_mee)
+	if gesprek.size() < 2:
+		var eigen: Array = PRAATJES.map(func(g: Array) -> Array:
+			return g.map(func(r: Array) -> Dictionary: return {"wie": r[0], "tekst": r[1], "gebaar": r[2]}))
+		eigen = eigen.filter(func(g: Array) -> bool: return g.all(kan_mee))
+		if eigen.is_empty():
+			return
+		gesprek = eigen.pick_random()
+	var groep: Array = []
+	for r: Dictionary in gesprek:
+		if rollen[r["wie"]] not in groep:
+			groep.append(rollen[r["wie"]])
+	var bij_kraam := koopman in groep           # die blijft achter de kraam staan
+	var lopers := groep.filter(func(p: Node3D) -> bool: return p != koopman)
+	for i in lopers.size():                      # in een boog, open naar de kijker
+		var x := (i - (lopers.size() - 1) / 2.0) * 1.35
+		var plek := kraam.to_global(Vector3(x, 0, 2.2)) if bij_kraam else praatplek + Vector3(x, 0, absf(x) * 0.35)
+		lopers[i].stuur(plek, kraam.global_position if bij_kraam else praatplek + Vector3(0, 0, 2.2), 1.3)
+	await _allemaal_er(lopers)
+	var vorige: Node3D = null
+	for r: Dictionary in gesprek:
+		var p: Node3D = rollen[r["wie"]]
+		for q: Node3D in lopers:                    # iedereen kijkt naar wie er praat
+			if q != p:
+				q.gebaar = ""
+				q.kijk(p.global_position + Vector3(0, 0, 0.7))
+		if p != koopman:
+			if vorige and vorige != p:
+				p.kijk(vorige.global_position + Vector3(0, 0, 0.7))
+			p.gebaar = r["gebaar"] if r["gebaar"] in GEBAREN else ""
+		var tekst: String = r["tekst"]
+		var duur := 2.2 + tekst.length() * 0.055
+		await _wacht(0.4)
+		zegt.emit(p, tekst, duur)
+		await _wacht(duur + 0.2)
+		if vorige != p:
+			vorige = p
+	await _wacht(0.8)
+	for p: Node3D in lopers:
+		p.laat_los()

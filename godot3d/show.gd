@@ -6,7 +6,8 @@ extends Node
 ##   godot --path godot3d -- --dorp 2               1 Hollands, 2 Giethoorn, 3 Alpen, 4 Breestraat
 ##   godot --path godot3d -- --wissel 10            elke 10 minuten het volgende dorp
 ##   godot --path godot3d -- --scene sneeuwpop      begin met: sneeuwpop, sneeuwballen, slee, koor, valpartij,
-##                                                  lantaarns, hond, kat, oliebollen
+##                                                  lantaarns, hond, kat, oliebollen, praatje
+##   godot --path godot3d -- --regisseur            de AI-regisseur (regisseur.py) erbij: kiest verhalen, schrijft teksten
 ##   godot --path godot3d -- --foto uitvoer/3d.png  schermafdruk(ken), met --reeks N --elke S
 ##   godot --path godot3d -- --demo                 alles 2x zo snel, en geluid ook na 23:00
 ##   godot --path godot3d -- --camera 2             ander standpunt (1 dorp, 2 plein, 3 rechts, 4 links, 5 van boven, 6 vooraan)
@@ -18,6 +19,7 @@ extends Node
 ## F filter aan/uit, F12 schermafdruk, Escape stopt.
 
 const Dorp := preload("res://dorp.gd")
+const Regie := preload("res://regie.gd")
 const W := 1280
 const H := 720
 
@@ -34,6 +36,8 @@ var _ballonnen: Control
 var _naam: Label
 var _naam_klok := 0.0
 var _geluid: Node
+var _regie: Node
+var _regisseur_loopt := false
 var _nummer_klok := 0.0
 var _wissel_klok := 0.0
 
@@ -59,6 +63,14 @@ func _ready() -> void:
 	_foto = str(_args.get("foto", ""))
 	if _foto == "" and not _args.has("stil"):
 		_maak_geluid()
+	_regie = Regie.new()
+	_regie.wortel = _wortel
+	_regie.meldt = _foto == "" or _args.has("regisseur")
+	_regie.nummer.connect(func(titel: String) -> void:
+		if _geluid:
+			_geluid.speel(titel)
+			_nummer_klok = 600.0)
+	add_child(_regie)
 	_laad(int(_args.get("dorp", 1)) - 1)
 
 
@@ -74,6 +86,7 @@ func _laad(nr: int) -> void:
 	_dorp.thema = Dorp.DORPEN[_nr][0]
 	_dorp.licht = _args.has("licht")
 	_dorp.eerste_scene = str(_args.get("scene", ""))
+	_dorp.regie = _regie
 	_dorp.zegt.connect(_ballon)
 	_dorp.verhaal_begint.connect(_toon_naam)
 	_dorp.slee_gaat.connect(func(rijdt: bool) -> void:
@@ -84,6 +97,10 @@ func _laad(nr: int) -> void:
 	if _geluid:
 		_geluid.belletjes(false)
 	_toon_naam("%d/%d  %s" % [_nr + 1, Dorp.DORPEN.size(), Dorp.DORPEN[_nr][1]])
+	_regie.ander_dorp(Dorp.DORPEN[_nr][0], Dorp.DORPEN[_nr][1], _dorp.kan())
+	if _args.has("regisseur") and not _regisseur_loopt:
+		_regisseur_loopt = true
+		_regie.start_regisseur()
 
 
 func _toon_naam(tekst: String) -> void:
@@ -202,6 +219,11 @@ func _ballon(wie: Node3D, tekst: String, seconden: float) -> void:
 	p.add_theme_stylebox_override("panel", stijl)
 	var l := Label.new()
 	l.text = tekst
+	if tekst.length() > 32:                                   # lange zinnen op twee regels
+		var knip := tekst.rfind(" ", tekst.length() / 2 + 3)
+		if knip > 0:
+			l.text = tekst.left(knip) + "\n" + tekst.substr(knip + 1)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", 19)
 	l.add_theme_color_override("font_color", Color(0.20, 0.13, 0.09))
 	var font := SystemFont.new()
