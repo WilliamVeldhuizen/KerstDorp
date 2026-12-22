@@ -11,6 +11,9 @@ const RIET := 4
 const LICHT := 5            # geeft zelf licht
 const SNEEUW := 6
 const METAAL := 7
+const STOF := 9              # wol: kleren, zeil
+const HUID := 10
+const BAST := 11
 
 const WIT := [Color(0.80, 0.76, 0.67), EFFEN, true]
 const VERS := [Color(0.93, 0.95, 1.0), SNEEUW, false]
@@ -20,6 +23,7 @@ const GOUD := [Color(0.80, 0.58, 0.24), METAAL, false]
 
 static var _voorraad := {}
 static var _materiaal: ShaderMaterial
+static var _fotos: Array = []
 
 var basis_xf := Transform3D.IDENTITY     # verschuift alles wat hierna wordt toegevoegd
 var _v := PackedVector3Array()
@@ -114,7 +118,25 @@ static func materiaal() -> ShaderMaterial:
 	if _materiaal == null:
 		_materiaal = ShaderMaterial.new()
 		_materiaal.shader = preload("res://shaders/gebouw.gdshader")
+		geef_fotos(_materiaal)
 	return _materiaal
+
+
+## De materiaalfoto's (texturen/, gemaakt met texturen_maken.py) aan een shader met materiaal.gdshaderinc geven.
+static func geef_fotos(m: ShaderMaterial) -> void:
+	if _fotos.is_empty():
+		for wat: String in ["kleur", "detail"]:
+			var lagen: Array[Image] = []
+			for i in 9:
+				var beeld := Image.load_from_file(ProjectSettings.globalize_path("res://texturen/%d_%s.jpg" % [i, wat]))
+				beeld.convert(Image.FORMAT_RGB8)
+				beeld.generate_mipmaps()
+				lagen.append(beeld)
+			var t := Texture2DArray.new()
+			t.create_from_images(lagen)
+			_fotos.append(t)
+	m.set_shader_parameter("fotokleur", _fotos[0])
+	m.set_shader_parameter("fotodetail", _fotos[1])
 
 
 # --- vormen: [punten, normalen, indexen] --------------------------------------------------------
@@ -142,8 +164,8 @@ static func _bolvorm() -> Array:
 		var s := SphereMesh.new()
 		s.radius = 1.0
 		s.height = 2.0
-		s.radial_segments = 14
-		s.rings = 8
+		s.radial_segments = 20
+		s.rings = 11
 		var a := s.get_mesh_arrays()
 		_voorraad["bol"] = [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_INDEX]]
 	return _voorraad["bol"]
@@ -191,13 +213,23 @@ static func draaivorm(p: PackedVector2Array, zijden: int, hoekig: bool) -> Array
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var idx := PackedInt32Array()
+	var norm: Array[Vector2] = []                              # per stuk; ronde vormen vloeien in elkaar over
+	for s in p.size() - 1:
+		var r := p[s + 1] - p[s]
+		norm.append(Vector2(r.y, -r.x).normalized())
 	for s in p.size() - 1:
 		var a := p[s]
 		var b := p[s + 1]
 		var d := b - a
 		if d.length() < 0.0001:
 			continue
-		var plat := Vector2(d.y, -d.x).normalized()          # naar buiten
+		var plat := norm[s]                                  # naar buiten
+		var na := plat
+		var nb := plat
+		if not hoekig and s > 0 and norm[s - 1].dot(plat) > 0.45:
+			na = (norm[s - 1] + plat).normalized()
+		if not hoekig and s < norm.size() - 1 and norm[s + 1].dot(plat) > 0.45:
+			nb = (norm[s + 1] + plat).normalized()
 		for k in zijden:
 			var h0 := TAU * k / zijden
 			var h1 := TAU * (k + 1) / zijden
@@ -207,7 +239,8 @@ static func draaivorm(p: PackedVector2Array, zijden: int, hoekig: bool) -> Array
 				var nh := hm if hoekig and zijden <= 8 else hoek
 				for q: Vector2 in [a, b]:
 					v.append(Vector3(cos(hoek) * q.x, q.y, sin(hoek) * q.x))
-					n.append(Vector3(cos(nh) * plat.x, plat.y, sin(nh) * plat.x).normalized())
+					var m2 := na if q == a else nb
+					n.append(Vector3(cos(nh) * m2.x, m2.y, sin(nh) * m2.x).normalized())
 			var m := Vector3(cos(hm) * plat.x, plat.y, sin(hm) * plat.x)
 			if a.x > 0.0001:
 				_drie(v, idx, begin, begin + 1, begin + 2, m)

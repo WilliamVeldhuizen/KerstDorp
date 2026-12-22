@@ -169,7 +169,7 @@ static func kerk(n: Node3D, uit: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var steen := [Color(0.52, 0.29, 0.20), Bouwer.BAKSTEEN, false]
-	var lei := [Color(0.26, 0.33, 0.42), Bouwer.PANNEN, false]
+	var lei := [Color(0.29, 0.32, 0.37), Bouwer.PANNEN, false]
 	# toren
 	b.blok(Vector3(3.9, 10.4, 3.9), Vector3(1.95, 5.2, -1.95), steen)
 	for x: float in [0.0, 3.9]:

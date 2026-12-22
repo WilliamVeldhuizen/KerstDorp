@@ -5,6 +5,8 @@ extends Node3D
 
 const Bouwer := preload("res://bouwer.gd")
 
+const HEUP := 0.79                         # hoogte van de heupen
+
 static var hindernissen: Array = []        # [Vector2 (x, z), straal]
 static var alle: Array = []
 static var plekken: Array = []             # [Vector3 waar je staat, Vector3 waar je naar kijkt]
@@ -21,6 +23,8 @@ var _rng := RandomNumberGenerator.new()
 var _lijf: Node3D
 var _been: Array[Node3D] = []
 var _arm: Array[Node3D] = []
+var _knie: Array[Node3D] = []
+var _elleboog: Array[Node3D] = []
 var _hoofd: Node3D
 var _fase := 0.0
 var _gang := 0.0                           # 0 = stil, 1 = lopen
@@ -53,107 +57,152 @@ func maak(uiterlijk: Dictionary, zaad: int) -> void:
 	scale = Vector3.ONE * maat
 	var rok := soort == "vrouw"
 	_rok = rok
-	var kj := [jas, 0, false]
-	var ks := [sjaal, 0, false]
+	var kind := soort == "kind"
+	var kj := [jas, Bouwer.STOF, false]
+	var ks := [sjaal, Bouwer.STOF, false]
+	var kd := [jas.darkened(0.35), Bouwer.STOF, false]
+	var plat := Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.74)), Vector3.ZERO)     # een lijf is breder dan dik
 
 	_lijf = Node3D.new()
 	add_child(_lijf)
 	var b := Bouwer.new()
-	var profiel := PackedVector2Array([Vector2(0.0, 0.14), Vector2(0.37, 0.12), Vector2(0.34, 0.3), Vector2(0.21, 0.86), Vector2(0.24, 1.08), Vector2(0.2, 1.22), Vector2(0.09, 1.3)]) if rok \
-		else PackedVector2Array([Vector2(0.0, 0.42), Vector2(0.28, 0.4), Vector2(0.25, 0.75), Vector2(0.24, 1.05), Vector2(0.21, 1.22), Vector2(0.09, 1.3)])
-	b.draai(profiel, Vector3.ZERO, kj, 14)
-	for i in 11:                                 # plooien
-		var a := i * TAU / 11 + 0.2
+	b.basis_xf = plat
+	if rok:                                      # lange rok, getailleerd jak
+		b.draai(PackedVector2Array([Vector2(0.0, 0.10), Vector2(0.37, 0.07), Vector2(0.36, 0.16), Vector2(0.31, 0.42), Vector2(0.245, 0.75), Vector2(0.175, 0.99), Vector2(0.16, 1.04)]), Vector3.ZERO, [broek.lerp(jas, 0.35).darkened(0.1), Bouwer.STOF, false], 24)
+		b.draai(PackedVector2Array([Vector2(0.255, 0.80), Vector2(0.235, 0.90), Vector2(0.172, 1.03), Vector2(0.19, 1.17), Vector2(0.205, 1.29), Vector2(0.19, 1.39), Vector2(0.12, 1.45), Vector2(0.06, 1.49)]), Vector3.ZERO, kj, 24)
+	else:                                        # lange winterjas
+		var zoom := 0.62 if kind else 0.46
+		b.draai(PackedVector2Array([Vector2(0.0, zoom + 0.04), Vector2(0.225, zoom), Vector2(0.222, zoom + 0.12), Vector2(0.195, 0.84), Vector2(0.182, 1.0), Vector2(0.20, 1.17), Vector2(0.215, 1.30), Vector2(0.20, 1.39), Vector2(0.125, 1.45), Vector2(0.06, 1.49)]), Vector3.ZERO, kj, 24)
+	b.basis_xf = Transform3D.IDENTITY
+	for i in 13:                                 # plooien
+		var a := i * TAU / 13 + 0.2 + _rng.randf_range(-0.1, 0.1)
 		if rok:
-			b.balk(Vector3(cos(a) * 0.345, 0.2, sin(a) * 0.345), Vector3(cos(a) * 0.2, 0.84, sin(a) * 0.2), 0.022, [jas.darkened(0.3), 0, false], 0.012, 4)
+			b.balk(Vector3(cos(a) * 0.35, 0.10, sin(a) * 0.26), Vector3(cos(a) * 0.19, 0.92, sin(a) * 0.14), 0.03, [broek.lerp(jas, 0.35).darkened(0.1), Bouwer.STOF, false], 0.008, 6)
 		elif i % 2 == 0:
-			b.balk(Vector3(cos(a) * 0.268, 0.42, sin(a) * 0.268), Vector3(cos(a) * 0.236, 0.74, sin(a) * 0.236), 0.018, [jas.darkened(0.3), 0, false], 0.01, 4)
-	if rok:                                      # bontrand en schort
-		b.draai(PackedVector2Array([Vector2(0.36, 0.1), Vector2(0.4, 0.14), Vector2(0.39, 0.21), Vector2(0.34, 0.24)]), Vector3.ZERO, [Color(0.74, 0.69, 0.60), 0, false], 14)
-		# omslagdoek met punt op de rug
-		b.draai(PackedVector2Array([Vector2(0.27, 0.86), Vector2(0.285, 0.95), Vector2(0.25, 1.17), Vector2(0.12, 1.32)]), Vector3.ZERO, [sjaal.lerp(jas, 0.45).darkened(0.15), 0, false], 14)
-		b.plaat(PackedVector2Array([Vector2(-0.24, 0.98), Vector2(0.24, 0.98), Vector2(0, 0.5)]), 0.03, Vector3(0, 0, -0.25), [sjaal.lerp(jas, 0.45).darkened(0.15), 0, false], Vector3(0.1, 0, 0))
+			b.balk(Vector3(cos(a) * 0.21, 0.63 if kind else 0.47, sin(a) * 0.155), Vector3(cos(a) * 0.178, 0.96, sin(a) * 0.13), 0.02, kj, 0.006, 6)
+	if rok:
+		b.basis_xf = plat                        # omslagdoek
+		b.draai(PackedVector2Array([Vector2(0.235, 1.12), Vector2(0.25, 1.17), Vector2(0.235, 1.32), Vector2(0.15, 1.44), Vector2(0.08, 1.50)]), Vector3.ZERO, [sjaal.lerp(jas, 0.45).darkened(0.15), Bouwer.STOF, false], 24)
+		b.basis_xf = Transform3D.IDENTITY
+		b.plaat(PackedVector2Array([Vector2(-0.2, 1.17), Vector2(0.2, 1.17), Vector2(0, 0.82)]), 0.02, Vector3(0, 0, -0.165), [sjaal.lerp(jas, 0.45).darkened(0.15), Bouwer.STOF, false], Vector3(0.05, 0, 0))
 		if uiterlijk.get("hoed", "") == "kapje":
-			b.blok(Vector3(0.3, 0.6, 0.03), Vector3(0, 0.55, 0.285), [Color(0.78, 0.74, 0.66), 0, false], Vector3(-0.2, 0, 0))
+			b.blok(Vector3(0.24, 0.62, 0.015), Vector3(0, 0.66, 0.21), [Color(0.76, 0.73, 0.66), Bouwer.STOF, false], Vector3(-0.16, 0, 0))
 	else:
-		b.draai(PackedVector2Array([Vector2(0.265, 0.74), Vector2(0.265, 0.82)]), Vector3.ZERO, [jas.darkened(0.55), 0, false], 14)
-		for y: float in [0.62, 0.92, 1.08]:
-			b.bol(0.028, Vector3(0, y, 0.26), Bouwer.GOUD)
-	b.draai(PackedVector2Array([Vector2(0.13, 1.18), Vector2(0.21, 1.22), Vector2(0.2, 1.33), Vector2(0.1, 1.36)]), Vector3.ZERO, ks, 12)
-	b.blok(Vector3(0.12, 0.42, 0.05), Vector3(0.1, 1.05, 0.26), ks, Vector3(0.08, 0, 0.1))
+		b.basis_xf = plat
+		b.draai(PackedVector2Array([Vector2(0.188, 0.97), Vector2(0.194, 1.0), Vector2(0.188, 1.03)]), Vector3.ZERO, kd, 20)
+		b.basis_xf = Transform3D.IDENTITY
+		for y: float in [0.80, 0.92, 1.08, 1.20]:
+			for x: float in [-0.05, 0.05]:
+				b.bol(0.014, Vector3(x, y, 0.142 + absf(y - 0.98) * 0.03), Bouwer.GOUD)
+		for x: float in [-0.12, 0.12]:           # zakkleppen
+			b.blok(Vector3(0.09, 0.03, 0.02), Vector3(x, 0.86, 0.118), kd, Vector3(0, x * 4.0, 0))
+	b.draai(PackedVector2Array([Vector2(0.10, 1.38), Vector2(0.135, 1.41), Vector2(0.13, 1.48), Vector2(0.075, 1.52)]), Vector3.ZERO, ks, 16)
+	b.blok(Vector3(0.09, 0.36, 0.025), Vector3(0.05, 1.24, 0.165), ks, Vector3(0.02, 0, 0.06))
+	b.cil(0.055, 0.052, 0.12, Vector3(0, 1.44, 0), [huid, Bouwer.HUID, false], 10)
 	b.klaar(_lijf)
 
 	_hoofd = Node3D.new()
-	_hoofd.position.y = 1.33
-	_hoofd.scale = Vector3.ONE * 0.8
+	_hoofd.position.y = 1.50
+	_hoofd.scale = Vector3.ONE * (0.64 if kind else 0.53)
 	_lijf.add_child(_hoofd)
 	var h := Bouwer.new()
-	var vel := [huid, 0, false]
-	h.bol(0.235, Vector3(0, 0.2, 0), vel, Vector3(1, 1.03, 0.97))
-	h.bol(0.034, Vector3(0, 0.135, 0.232), [huid.lerp(Color(0.95, 0.4, 0.35), 0.45), 0, false])
+	var vel := [huid, Bouwer.HUID, false]
+	var blos := [huid.lerp(Color(0.80, 0.32, 0.26), 0.2), Bouwer.HUID, false]
+	h.bol(0.235, Vector3(0, 0.23, -0.01), vel, Vector3(0.86, 1.0, 0.98))
+	h.bol(0.18, Vector3(0, 0.10, 0.035), vel, Vector3(0.88, 0.95, 0.95))                     # kaak
+	h.bol(0.06, Vector3(0, 0.005, 0.12), vel, Vector3(1.1, 0.7, 0.9))                       # kin
+	h.balk(Vector3(0, 0.215, 0.205), Vector3(0, 0.125, 0.262), 0.018, vel, 0.034, 8)         # neus
+	h.bol(0.034, Vector3(0, 0.125, 0.245), blos, Vector3(1.0, 0.8, 0.9))
+	h.balk(Vector3(-0.05, 0.047, 0.196), Vector3(0.05, 0.047, 0.196), 0.013, [huid.lerp(Color(0.5, 0.14, 0.12), 0.6), Bouwer.HUID, false], -1.0, 6)
 	for s: float in [-1.0, 1.0]:
-		h.bol(0.019, Vector3(s * 0.08, 0.185, 0.222), [Color(0.12, 0.08, 0.06), 0, false])
-		h.bol(0.045, Vector3(s * 0.14, 0.12, 0.175), [huid.lerp(Color(0.85, 0.35, 0.28), 0.35), 0, false], Vector3(1, 0.8, 0.5))
-	h.bol(0.245, Vector3(0, 0.235, -0.06), [haar, 0, false], Vector3(1, 1, 0.95))
+		h.bol(0.028, Vector3(s * 0.078, 0.20, 0.193), [Color(0.66, 0.62, 0.58), Bouwer.HUID, false], Vector3(1.1, 0.7, 0.6))
+		h.bol(0.019, Vector3(s * 0.076, 0.20, 0.208), [Color(0.07, 0.05, 0.04), Bouwer.METAAL, false], Vector3(1, 1, 0.6))
+		h.balk(Vector3(s * 0.035, 0.243, 0.212), Vector3(s * 0.118, 0.247, 0.186), 0.012, [haar.darkened(0.25), 0, false], 0.007, 5)
+		h.bol(0.055, Vector3(s * 0.098, 0.112, 0.150), blos, Vector3(1.0, 0.8, 0.62))
+		h.bol(0.045, Vector3(s * 0.203, 0.17, -0.01), blos, Vector3(0.45, 1.1, 0.8))         # oor
+	var kh := [haar, Bouwer.STOF, false]
+	h.bol(0.245, Vector3(0, 0.215, -0.05), kh, Vector3(0.90, 0.95, 0.93))
 	if rok:
-		h.bol(0.1, Vector3(0, 0.14, -0.25), [haar, 0, false])
-	elif soort == "man" and _rng.randf() < 0.55:
-		h.bol(0.17, Vector3(0, 0.05, 0.11), [haar, 0, false], Vector3(1.05, 0.95, 0.8))
-	else:
-		h.blok(Vector3(0.07, 0.014, 0.02), Vector3(0, 0.06, 0.2), [Color(0.48, 0.20, 0.17), 0, false])
+		h.bol(0.1, Vector3(0, 0.14, -0.27), kh)
+	elif soort == "man" and _rng.randf() < 0.55:                                             # baard en snor
+		h.bol(0.15, Vector3(0, 0.02, 0.085), kh, Vector3(1.05, 1.0, 0.85))
+		h.bol(0.05, Vector3(0, 0.078, 0.205), kh, Vector3(1.7, 0.45, 0.6))
 	h.klaar(_hoofd)
 	hoed = Node3D.new()
-	hoed.scale = Vector3(0.94, 0.88, 0.94)
+	hoed.scale = Vector3(0.90, 0.92, 0.96)
 	_hoofd.add_child(hoed)
 	h = Bouwer.new()
 	match uiterlijk.get("hoed", "muts"):
 		"hoge":
-			h.cil(0.36, 0.36, 0.035, Vector3(0, 0.34, 0), Bouwer.ZWART, 14)
-			h.cil(0.225, 0.245, 0.4, Vector3(0, 0.35, 0), Bouwer.ZWART, 14)
-			h.cil(0.235, 0.238, 0.08, Vector3(0, 0.375, 0), ks, 14)
+			var vilt := [Color(0.06, 0.06, 0.07), Bouwer.STOF, false]
+			h.draai(PackedVector2Array([Vector2(0.0, 0.335), Vector2(0.33, 0.325), Vector2(0.365, 0.36), Vector2(0.34, 0.365), Vector2(0.25, 0.35)]), Vector3.ZERO, vilt, 22)
+			h.draai(PackedVector2Array([Vector2(0.245, 0.34), Vector2(0.228, 0.5), Vector2(0.245, 0.74), Vector2(0.235, 0.755), Vector2(0.0, 0.76)]), Vector3.ZERO, vilt, 22)
+			h.cil(0.25, 0.242, 0.075, Vector3(0, 0.365, 0), ks, 20)
 		"pet":
-			h.draai(PackedVector2Array([Vector2(0.24, 0.27), Vector2(0.29, 0.36), Vector2(0.22, 0.44), Vector2(0, 0.46)]), Vector3.ZERO, [jas.darkened(0.45), 0, false], 12)
-			h.blok(Vector3(0.28, 0.03, 0.17), Vector3(0, 0.31, 0.27), [jas.darkened(0.6), 0, false], Vector3(0.2, 0, 0))
+			h.draai(PackedVector2Array([Vector2(0.25, 0.27), Vector2(0.31, 0.37), Vector2(0.27, 0.43), Vector2(0.12, 0.465), Vector2(0, 0.47)]), Vector3.ZERO, [jas.darkened(0.45), Bouwer.STOF, false], 20)
+			h.bol(0.2, Vector3(0, 0.30, 0.17), [jas.darkened(0.55), Bouwer.STOF, false], Vector3(0.95, 0.12, 0.85))
 		"kapje":                                      # wit kapje met omgekrulde punten
-			h.draai(PackedVector2Array([Vector2(0.255, 0.2), Vector2(0.265, 0.33), Vector2(0.17, 0.47), Vector2(0, 0.52)]), Vector3(0, 0, -0.03), Bouwer.WIT, 12)
+			var linnen := [Color(0.80, 0.77, 0.70), Bouwer.STOF, false]
+			h.draai(PackedVector2Array([Vector2(0.262, 0.2), Vector2(0.27, 0.33), Vector2(0.20, 0.46), Vector2(0.09, 0.515), Vector2(0, 0.52)]), Vector3(0, 0, -0.035), linnen, 20)
 			for s: float in [-1.0, 1.0]:
-				h.plaat(PackedVector2Array([Vector2(0, 0), Vector2(s * 0.14, 0.02), Vector2(s * 0.25, 0.17), Vector2(s * 0.08, 0.14)]), 0.05, Vector3(s * 0.2, 0.2, 0.09), Bouwer.WIT)
-		_:
-			var km := [uiterlijk.get("muts", sjaal), 0, false]
-			h.draai(PackedVector2Array([Vector2(0.245, 0.3), Vector2(0.24, 0.38), Vector2(0.16, 0.5), Vector2(0, 0.55)]), Vector3.ZERO, km, 12)
-			h.draai(PackedVector2Array([Vector2(0.24, 0.26), Vector2(0.28, 0.28), Vector2(0.275, 0.36), Vector2(0.23, 0.37)]), Vector3.ZERO, Bouwer.WIT, 12)
-			h.bol(0.07, Vector3(0, 0.57, 0), Bouwer.WIT)
+				h.plaat(PackedVector2Array([Vector2(0, 0), Vector2(s * 0.10, 0.02), Vector2(s * 0.18, 0.13), Vector2(s * 0.06, 0.11)]), 0.03, Vector3(s * 0.2, 0.2, 0.09), linnen)
+		_:                                            # gebreide muts met een omslag
+			var mk: Color = uiterlijk.get("muts", sjaal)
+			h.draai(PackedVector2Array([Vector2(0.255, 0.3), Vector2(0.25, 0.38), Vector2(0.20, 0.48), Vector2(0.10, 0.545), Vector2(0, 0.56)]), Vector3.ZERO, [mk, Bouwer.STOF, false], 20)
+			h.draai(PackedVector2Array([Vector2(0.25, 0.245), Vector2(0.28, 0.27), Vector2(0.278, 0.35), Vector2(0.245, 0.37)]), Vector3.ZERO, [mk.darkened(0.3), Bouwer.STOF, false], 20)
+			h.bol(0.06, Vector3(0, 0.57, 0), [mk.lightened(0.25), Bouwer.STOF, false])
 	h.klaar(hoed)
 
+	var leer := [Color(0.13, 0.08, 0.055), Bouwer.METAAL, false]
 	for s: float in [-1.0, 1.0]:
-		var been := Node3D.new()
-		been.position = Vector3(s * 0.12, 0.5, 0)
+		var been := Node3D.new()                      # heup, met de knie eronder
+		been.position = Vector3(s * 0.095, HEUP, 0)
 		add_child(been)
 		var bb := Bouwer.new()
-		bb.cil(0.085, 0.1, 0.42, Vector3(0, -0.42, 0), [broek, 0, false], 8)
-		bb.kussen(Vector3(0.17, 0.15, 0.31), Vector3(0, -0.42, 0.05), [Color(0.17, 0.1, 0.07), 0, false], Vector3.ZERO, 0.07)
-		if rol == "schaats":
-			bb.blok(Vector3(0.03, 0.07, 0.46), Vector3(0, -0.52, 0.07), [Color(0.75, 0.8, 0.88), Bouwer.METAAL, false])
+		bb.balk(Vector3.ZERO, Vector3(0, -0.40, 0), 0.085, [broek, Bouwer.STOF, false], 0.062, 12)
 		bb.klaar(been)
+		var knie := Node3D.new()
+		knie.position.y = -0.40
+		been.add_child(knie)
+		bb = Bouwer.new()
+		bb.bol(0.062, Vector3.ZERO, [broek, Bouwer.STOF, false])
+		bb.balk(Vector3.ZERO, Vector3(0, -0.22, -0.005), 0.062, [broek, Bouwer.STOF, false], 0.052, 12)
+		bb.draai(PackedVector2Array([Vector2(0.05, -0.36), Vector2(0.055, -0.28), Vector2(0.068, -0.17), Vector2(0.064, -0.155), Vector2(0.03, -0.155)]), Vector3.ZERO, leer, 12)
+		bb.kussen(Vector3(0.10, 0.085, 0.25), Vector3(0, -0.355, 0.055), leer, Vector3.ZERO, 0.042)
+		if rol == "schaats":
+			bb.blok(Vector3(0.012, 0.045, 0.34), Vector3(0, -0.415, 0.05), [Color(0.70, 0.74, 0.80), Bouwer.METAAL, false])
+		bb.klaar(knie)
 		_been.append(been)
-		var arm := Node3D.new()
-		arm.position = Vector3(s * 0.22, 1.17, 0)
+		_knie.append(knie)
+		var arm := Node3D.new()                       # schouder, met de elleboog eronder
+		arm.position = Vector3(s * 0.195, 1.36, 0)
 		_lijf.add_child(arm)
 		var ab := Bouwer.new()
-		ab.balk(Vector3.ZERO, Vector3(s * 0.06, -0.42, 0.02), 0.085, kj, 0.075, 8)
-		ab.bol(0.09, Vector3.ZERO, kj)
-		ab.bol(0.085, Vector3(s * 0.065, -0.48, 0.03), ks)
-		if s < 0 and rol == "wandel" and soort != "kind" and _rng.randf() < 0.45:      # hengselmand
-			ab.cil(0.11, 0.15, 0.17, Vector3(-0.07, -0.78, 0.05), [Color(0.48, 0.34, 0.19), Bouwer.RIET, false], 10)
-			ab.balk(Vector3(-0.07, -0.62, 0.17), Vector3(-0.065, -0.47, 0.05), 0.014, Bouwer.HOUT)
-			ab.balk(Vector3(-0.07, -0.62, -0.08), Vector3(-0.065, -0.47, 0.05), 0.014, Bouwer.HOUT)
-			ab.bol(0.08, Vector3(-0.05, -0.6, 0.07), [[Color(0.55, 0.13, 0.08), Color(0.62, 0.45, 0.24), Color(0.16, 0.28, 0.14)][_rng.randi() % 3], 0, false])
-		if rol == "zing" and s > 0:                   # zangboekje
-			ab.blok(Vector3(0.36, 0.26, 0.03), Vector3(-0.2, -0.52, 0.1), Bouwer.WIT, Vector3(PI / 2 - 0.4, 0, 0))
-		if rol == "dirigeer" and s > 0:
-			ab.balk(Vector3(0.065, -0.5, 0.03), Vector3(0.07, -0.85, 0.12), 0.014, Bouwer.WIT)
+		ab.bol(0.073, Vector3.ZERO, kj)
+		ab.balk(Vector3.ZERO, Vector3(s * 0.02, -0.29, 0), 0.070, kj, 0.056, 12)
 		ab.klaar(arm)
+		var onder := Node3D.new()
+		onder.position = Vector3(s * 0.02, -0.29, 0)
+		arm.add_child(onder)
+		ab = Bouwer.new()
+		ab.bol(0.056, Vector3.ZERO, kj)
+		ab.balk(Vector3.ZERO, Vector3(0, -0.22, 0), 0.056, kj, 0.050, 12)
+		ab.cil(0.056, 0.054, 0.035, Vector3(0, -0.235, 0), kd, 12)
+		ab.bol(0.045, Vector3(0, -0.275, 0.004), ks, Vector3(0.75, 1.15, 1.0))               # want
+		ab.bol(0.018, Vector3(-s * 0.032, -0.262, 0.028), ks, Vector3(0.9, 1.6, 0.9))
+		if s < 0 and rol == "wandel" and not kind and _rng.randf() < 0.45:                    # hengselmand
+			ab.cil(0.10, 0.14, 0.15, Vector3(-0.02, -0.56, 0.02), [Color(0.42, 0.29, 0.16), Bouwer.RIET, false], 16)
+			ab.balk(Vector3(-0.02, -0.42, 0.14), Vector3(-0.01, -0.29, 0.02), 0.009, Bouwer.HOUT)
+			ab.balk(Vector3(-0.02, -0.42, -0.10), Vector3(-0.01, -0.29, 0.02), 0.009, Bouwer.HOUT)
+			for q in 4:
+				ab.bol(0.05, Vector3(-0.02 + cos(q * 1.7) * 0.055, -0.41, 0.02 + sin(q * 1.7) * 0.055), [[Color(0.50, 0.10, 0.06), Color(0.60, 0.42, 0.22), Color(0.16, 0.26, 0.12)][(q + zaad) % 3], 0, false])
+		if rol == "zing" and s > 0:                   # zangboekje
+			ab.blok(Vector3(0.28, 0.20, 0.02), Vector3(-0.17, -0.31, 0.05), Bouwer.WIT, Vector3(PI / 2 + 0.5, 0, 0))
+		if rol == "dirigeer" and s > 0:
+			ab.balk(Vector3(0, -0.27, 0.03), Vector3(0, -0.56, 0.12), 0.007, Bouwer.WIT)
+		ab.klaar(onder)
 		_arm.append(arm)
+		_elleboog.append(onder)
 	alle.append(self)
 	_doel = position
 	_wacht = _rng.randf_range(1.0, 26.0)
@@ -179,8 +228,12 @@ func _process(delta: float) -> void:
 			_speel(delta)
 		"zit":
 			for i in 2:
-				_been[i].rotation.x = -1.35
-				_arm[i].rotation.x = -0.9
+				_been[i].rotation.x = -1.4
+				_been[i].position.y = HEUP - 0.27
+				_knie[i].rotation.x = 1.3
+				_arm[i].rotation.x = -0.6
+				_elleboog[i].rotation.x = -0.9
+			_lijf.position.y = -0.27
 			_fase += delta
 			_lijf.rotation.z = sin(_fase * 2.0) * 0.03
 			return
@@ -195,6 +248,11 @@ func _beweeg(delta: float) -> void:
 	var been := s * (0.24 if _rok else 0.46) * _gang
 	_been[0].rotation.x = been
 	_been[1].rotation.x = -been
+	# de knie buigt als het been naar voren zwaait
+	_knie[0].rotation.x = (0.10 + 0.75 * maxf(0.0, -cos(_fase))) * _gang * (0.5 if _rok else 1.0)
+	_knie[1].rotation.x = (0.10 + 0.75 * maxf(0.0, cos(_fase))) * _gang * (0.5 if _rok else 1.0)
+	var el := -0.22 - 0.25 * _gang                      # ellebogen, links en rechts
+	var er := el
 	var links := -s * 0.34 * _gang
 	var rechts := s * 0.34 * _gang
 	var zl := 0.08
@@ -204,71 +262,104 @@ func _beweeg(delta: float) -> void:
 	if _gang < 0.3:
 		match rol if rol != "wandel" and rol != "speel" else gebaar:
 			"zing":
-				links = -1.05
-				rechts = -1.05
+				el = -1.15
+				er = -1.15
+				links = -0.55
+				rechts = -0.55
 				_lijf.rotation.z = sin(_fase * 0.8) * 0.07
 				_hoofd.rotation.x = -0.12 + 0.07 * lus
 			"dirigeer":
-				rechts = -1.7 + 0.3 * sin(_fase * 1.6)
+				el = -0.7
+				er = -0.6
+				rechts = -1.2 + 0.3 * sin(_fase * 1.6)
 				links = -1.2 + 0.2 * sin(_fase * 1.6 + 0.4)
 				zr = 0.3 + 0.18 * cos(_fase * 1.6)
 				zl = zr
 			"draai":
+				er = -0.6
 				rechts = -1.2 + 0.4 * sin(_fase * 1.7)
 				zr = 0.3 + 0.2 * cos(_fase * 1.7)
 			"zwaai":
+				er = -0.35
 				rechts = 0.0
 				zr = 2.6 + 0.3 * sin(_fase * 4.0)
 			"klap":
+				el = -0.8
+				er = -0.8
 				links = -1.35
 				rechts = -1.35
 				zl = -0.3 - 0.22 * sin(_fase * 5.0)
 				zr = zl
 			"wijs":
+				er = -0.05
 				rechts = -1.45
 			"duw":                                 # handen op de sneeuwbal
+				el = -0.25
+				er = -0.25
 				links = -1.35
 				rechts = -1.35
 				_lijf.rotation.x = 0.3
 			"buk":
+				el = -0.2
+				er = -0.2
 				links = -0.9
 				rechts = -0.9
 				_lijf.rotation.x = 0.75
 			"schuil":                              # wegduiken achter het walletje
+				el = -1.2
+				er = -1.2
 				_lijf.rotation.x = 0.5
 				_lijf.position.y = -0.22
+				for i in 2:                         # door de knieën
+					_been[i].rotation.x = -0.85
+					_knie[i].rotation.x = 1.5
 				links = -1.0
 				rechts = -1.0
 			"haal":                                # sneeuwbal klaar achter het hoofd
+				er = -1.0
+				el = -0.7
 				rechts = -3.6
 				links = -0.6
 				_lijf.rotation.x = -0.12
 			"gooi":
+				er = -0.1
 				rechts = -0.9
 				links = 0.3
 				_lijf.rotation.x = 0.28
 			"klim":
+				el = -0.8 - 0.4 * sin(_fase * 3.0)
+				er = -0.8 + 0.4 * sin(_fase * 3.0)
 				links = -2.5 + 0.35 * sin(_fase * 3.0)
 				rechts = -2.5 - 0.35 * sin(_fase * 3.0)
+				_knie[0].rotation.x = 0.6 - 0.3 * sin(_fase * 3.0)
+				_knie[1].rotation.x = 0.6 + 0.3 * sin(_fase * 3.0)
 				_been[0].rotation.x = -0.35 + 0.3 * sin(_fase * 3.0)
 				_been[1].rotation.x = -0.35 - 0.3 * sin(_fase * 3.0)
 			"steek":                               # met de lange stok bij de lantaarn
+				er = -0.3
 				rechts = -2.2
 			"eet":
-				rechts = -2.0 + 0.12 * sin(_fase * 2.0)
+				er = -2.0
+				rechts = -0.75 + 0.12 * sin(_fase * 2.0)
 				zr = -0.3
 			"juich":
+				el = -0.3
+				er = -0.3
 				zl = 2.7
 				zr = 2.7
 				_lijf.position.y = absf(sin(_fase * 4.0)) * 0.09
 			"schrik":
+				el = -1.0
+				er = -1.0
 				zl = 1.3
 				zr = 1.3
 				_lijf.rotation.x = -0.22
 			"hand_op_hoofd":
-				rechts = -2.9
-				zr = -0.35
+				er = -1.7
+				rechts = -2.3
+				zr = 0.25
 			"sta":                                 # marktkoopman: roept en gebaart
+				el = -1.0
 				var roep := smoothstep(0.86, 0.98, sin(_fase * 0.16 + 1.0))
 				zr = 0.1 + 2.0 * roep + 0.15 * roep * sin(_fase * 3.0)
 				links = -0.5
@@ -280,8 +371,19 @@ func _beweeg(delta: float) -> void:
 	var t := minf(1.0, delta * 9.0)
 	_arm[0].rotation.x = lerpf(_arm[0].rotation.x, links, t)
 	_arm[1].rotation.x = lerpf(_arm[1].rotation.x, rechts, t)
+	_elleboog[0].rotation.x = lerpf(_elleboog[0].rotation.x, el, t)
+	_elleboog[1].rotation.x = lerpf(_elleboog[1].rotation.x, er, t)
+	_been[0].position.y = HEUP + minf(0.0, _lijf.position.y)
+	_been[1].position.y = _been[0].position.y
 	_arm[0].rotation.z = lerpf(_arm[0].rotation.z, -zl, t)
 	_arm[1].rotation.z = lerpf(_arm[1].rotation.z, zr, t)
+	_om_heupen()
+
+
+## Het lijf buigt vanuit de heupen, niet vanuit de voeten. Aanroepen als draaiing en hoogte zijn gezet.
+func _om_heupen() -> void:
+	var heup := Vector3(0, HEUP, 0)
+	_lijf.position = Vector3(0, _lijf.position.y, 0) + heup - _lijf.basis * heup
 
 
 func _draai_naar(d: Vector3, t: float) -> void:
@@ -398,8 +500,8 @@ func kijk(naar: Vector3) -> void:
 ## Iets in de rechterhand (stok, oliebol); geeft de knoop terug om in te bouwen.
 func in_hand() -> Node3D:
 	var n := Node3D.new()
-	n.position = Vector3(0, -0.47, 0.05)
-	_arm[1].add_child(n)
+	n.position = Vector3(0, -0.28, 0.03)
+	_elleboog[1].add_child(n)
 	return n
 
 
@@ -468,16 +570,21 @@ func _schaats(delta: float) -> void:
 		_draai_naar(d, 1.0 if d.length() > 0.001 else 0.0)
 	_lijf.rotation = Vector3(0.22, sin(slag) * 0.12, -0.12 + sin(slag) * 0.09)
 	if gevallen > 0.0:                                # uitgegleden: zit op het ijs en krabbelt weer op
-		_lijf.position.y = -0.33 * gevallen
+		_lijf.position.y = -0.62 * gevallen
 		_lijf.rotation = Vector3(-0.25 * gevallen, 0, 0)
 		for i in 2:
-			_been[i].position.y = 0.5 - 0.36 * gevallen
+			_been[i].position.y = HEUP - 0.64 * gevallen
+			_knie[i].rotation.x = 0.5 * gevallen
 			_been[i].rotation = Vector3(-1.45 * gevallen, 0, (0.35 if i == 1 else -0.35) * gevallen)
 			_arm[i].rotation = Vector3(0.5 * gevallen, 0, (0.9 if i == 1 else -0.9) * gevallen)
+		_om_heupen()
 		return
 	_lijf.position.y = 0.0
-	_been[0].position.y = 0.5
-	_been[1].position.y = 0.5
+	_om_heupen()
+	_been[0].position.y = HEUP
+	_been[1].position.y = HEUP
+	_knie[0].rotation.x = 0.35 + 0.25 * sin(slag)
+	_knie[1].rotation.x = 0.35 - 0.25 * sin(slag)
 	var uitslag := 0.3 if _rok else 0.75
 	_been[0].rotation = Vector3(maxf(0.0, sin(slag)) * uitslag, 0, -maxf(0.0, sin(slag)) * 0.3)
 	_been[1].rotation = Vector3(maxf(0.0, -sin(slag)) * uitslag, 0, maxf(0.0, -sin(slag)) * 0.3)

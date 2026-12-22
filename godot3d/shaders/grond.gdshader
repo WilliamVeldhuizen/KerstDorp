@@ -1,7 +1,8 @@
-// Sneeuw in gouache: koel in de schaduw, room in het licht, met het spoor van de slee, een platgelopen
+// Sneeuw en keien van materiaalfoto's, met het spoor van de slee, een platgelopen
 // plein waar de keien doorheen komen, en voetstappen.
 shader_type spatial;
 #include "res://shaders/ruis.gdshaderinc"
+#include "res://shaders/materiaal.gdshaderinc"
 
 uniform vec4 baan = vec4(0.0, 7.6, 8.0, 4.8);     // midden x, midden z, straal x, straal z (0 = geen)
 uniform float keien = 1.0;
@@ -26,10 +27,10 @@ float stappen(vec2 p) {
 	q = vec2(q.x * cos(r) + q.y * sin(r), q.y * cos(r) - q.x * sin(r));
 	float s = 0.0;
 	for (int i = -1; i <= 1; i++) {
-		vec2 v = q - vec2(float(i) * 0.42, (abs(float(i)) - 0.5) * 0.24);
-		s = max(s, smoothstep(1.0, 0.55, length(v / vec2(0.17, 0.085))));
+		vec2 v = q - vec2(float(i) * 0.36, (abs(float(i)) - 0.5) * 0.2);
+		s = max(s, smoothstep(1.0, 0.55, length(v / vec2(0.15, 0.075))));
 	}
-	return s * step(0.42, h);
+	return s * step(0.42, h) * smoothstep(0.75, 0.66, max(abs(fract(p.x / 1.5) - 0.5), abs(fract(p.y / 1.5) - 0.5)) * 1.5);
 }
 
 float hoogte(vec2 p) {
@@ -45,24 +46,41 @@ void vertex() {
 
 void fragment() {
 	vec2 p = wp.xz;
-	float e = 0.05;
+	float e = 0.04;
 	float h = hoogte(p);
-	vec3 n = normalize(normalize(wn) + vec3(h - hoogte(p + vec2(e, 0.0)), 0.0, h - hoogte(p + vec2(0.0, e))) / e * 0.42);
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	float toets = fbm(vec2(p.x * 0.55 + p.y * 0.2, p.y * 1.5));
-	vec3 c = mix(vec3(0.62, 0.71, 0.86), vec3(0.95, 0.94, 0.91), smoothstep(0.28, 0.62, toets));
+	vec3 n = normalize(wn) + vec3(h - hoogte(p + vec2(e, 0.0)), 0.0, h - hoogte(p + vec2(0.0, e))) / e * 0.45;
+	vec3 f1;
+	vec3 d1;
+	vec3 f2;
+	vec3 d2;
+	foto(SNEEUW, p, 2.3, f1, d1);
+	foto(SNEEUW, vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6), 7.1, f2, d2);          // tweede maat: geen herhaling te zien
+	vec3 c = vec3(0.80, 0.84, 0.90) * mix(vec3(1.0), f1, 0.35) * mix(vec3(1.0), f2, 0.35);
+	float ruw = 0.8;
+	vec2 helling = d1.xy * 0.7 + d2.xy * 0.6;
 	float d = abs(tot_baan(p));
-	c = mix(c, vec3(0.50, 0.55, 0.66), smoothstep(1.2, 0.4, d) * 0.4);
+	float pad = smoothstep(1.2, 0.4, d);
+	c = mix(c, vec3(0.56, 0.59, 0.66), pad * 0.4);
+	// waar veel gelopen wordt is de sneeuw plat en vuil, en komen de keien erdoor
 	float plein = smoothstep(23.0, 18.0, abs(p.x)) * smoothstep(-1.5, 0.3, p.y) * smoothstep(17.0, 11.0, p.y) * keien;
-	float open = plein * smoothstep(0.50, 0.66, fbm(p * 0.62 + 11.0) + smoothstep(3.0, 0.5, p.y) * 0.12 + smoothstep(1.0, 0.2, d) * 0.08);
-	vec2 kp = p / vec2(0.34, 0.27);
-	kp.x += mod(floor(kp.y), 2.0) * 0.5;
-	vec2 kf = fract(kp) - 0.5;
-	float kei = smoothstep(0.50, 0.36, length(kf * vec2(0.95, 1.0)));
-	vec3 steen = mix(vec3(0.13, 0.12, 0.13), vec3(0.34, 0.31, 0.29) * (0.6 + 0.7 * hash21(floor(kp))), kei);
-	c = mix(c, steen, open * smoothstep(0.25, 0.7, kei * 0.6 + ruis(p * 3.0) * 0.6) * 0.75);
-	c *= 1.0 - stappen(p) * 0.09;
+	float loop = fbm(p * 0.42 + 11.0) + smoothstep(3.0, 0.5, p.y) * 0.12 + pad * 0.06;
+	c = mix(c, vec3(0.50, 0.50, 0.53), plein * smoothstep(0.40, 0.62, loop) * 0.55);
+	vec3 fk;
+	vec3 dk;
+	foto(KEI, p, 2.6, fk, dk);
+	float licht = dot(fk, vec3(0.33));
+	float open = plein * smoothstep(0.53, 0.66, loop + (licht - 1.0) * 0.10 + (ruis(p * 9.0) - 0.5) * 0.10);
+	c = mix(c, vec3(0.135, 0.13, 0.13) * fk, open * 0.9);
+	helling = mix(helling, dk.xy * 1.4, open);
+	ruw = mix(ruw, 0.42 + 0.3 * dk.z, open);                                    // nat van de gesmolten sneeuw
+	c *= 1.0 - stappen(p) * 0.16 * (1.0 - open);
+	n = normalize(n + vec3(helling.x, 0.0, -helling.y));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// losse kristallen die het licht vangen
+	vec2 kr = p * 46.0;
+	float vonk = step(0.9965, hash21(floor(kr) + floor(VIEW.xy * 24.0))) * smoothstep(0.5, 0.1, length(fract(kr) - 0.5));
+	EMISSION = vec3(0.7, 0.8, 1.0) * vonk * 0.5 * (1.0 - open) * smoothstep(30.0, 10.0, length(VERTEX));
 	ALBEDO = c;
-	ROUGHNESS = 0.85;
-	SPECULAR = 0.25;
+	ROUGHNESS = ruw;
+	SPECULAR = mix(0.3, 0.5, open);
 }

@@ -42,24 +42,9 @@ static func kraam(n: Node3D, kleur: Color, waar: Array, uit: Dictionary, rng: Ra
 static func kerstboom(n: Node3D, h: float, uit: Dictionary, rng: RandomNumberGenerator, groot := true) -> void:
 	var b := Bouwer.new()
 	var s := h / 8.5
-	b.cil(0.28 * s, 0.22 * s, 1.4 * s, Vector3.ZERO, Bouwer.HOUT, 8)
-	var lagen := 13 if groot else 7
-	for l in lagen:
-		var t := float(l) / (lagen - 1)
-		var r := lerpf(2.9, 0.55, pow(t, 0.9)) * s
-		var y := (0.95 + t * 6.2) * s
-		var takken := int(lerpf(34, 10, t))
-		for k in takken:                                   # elke tak: een hangende wig met sneeuw erop
-			var a := (k + 0.5 * (l % 2) + rng.randf_range(-0.12, 0.12)) * TAU / takken
-			var rr := r * rng.randf_range(0.9, 1.08)
-			var breed := r * TAU / takken * rng.randf_range(0.5, 0.75)
-			var uit_ := Vector3(cos(a), 0, sin(a))
-			var zij := Vector3(-sin(a), 0, cos(a))
-			var groen := Color(0.07, 0.19, 0.12).lerp(Color(0.20, 0.34, 0.17), rng.randf())
-			var top := Vector3(0, y + 1.5 * s, 0)
-			var punt := uit_ * rr + Vector3(0, y - 0.25 * s, 0)
-			b.voeg(_tak(top, punt, zij * breed, 0.28 * s), Transform3D.IDENTITY, [groen, 8, true])
+	b.cil(0.28 * s, 0.22 * s, 6.0 * s, Vector3.ZERO, [Color(0.17, 0.13, 0.10), Bouwer.BAST, false], 9)
 	b.klaar(n)
+	spar(n, h * 0.94, 3.0 * s, 30 if groot else 13, 21 if groot else 12, 0.62, rng)
 	# kerstballen en lampjes in een spiraal
 	var ballen := Bouwer.new()
 	var aantal := 170 if groot else 34
@@ -85,27 +70,79 @@ static func kerstboom(n: Node3D, h: float, uit: Dictionary, rng: RandomNumberGen
 		Huis.lamp(n, Vector3(1.5, 5.5, 3.0), Color(1.0, 0.8, 0.5), 2.2, 5.0)
 
 
-static func _tak(top: Vector3, punt: Vector3, zij: Vector3, dik: float) -> Array:
-	var m := top.lerp(punt, 0.72)
+static var _takmat: ShaderMaterial
+
+
+## Een spar van losse takken, elk twee gebogen kaarten met de getekende tak. sneeuw: 0 tot 1.
+static func spar(n: Node3D, h: float, straal: float, lagen: int, takken: int, sneeuw: float, rng: RandomNumberGenerator) -> MeshInstance3D:
 	var v := PackedVector3Array()
 	var nn := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var kl := PackedColorArray()
 	var idx := PackedInt32Array()
-	var buiten := Vector3(punt.x, 0, punt.z).normalized()
-	var a := m + zij - Vector3(0, dik * 0.4, 0)
-	var c := m - zij - Vector3(0, dik * 0.4, 0)
-	var r := m + buiten * dik * 0.5 + Vector3(0, dik * 0.5, 0)
-	var onder := m - Vector3(0, dik * 2.0, 0) - buiten * dik * 2.0
-	for d: Array in [[top, a, r], [top, r, c], [a, punt, r], [r, punt, c], [a, onder, punt], [punt, onder, c]]:
-		var norm: Vector3 = (d[1] - d[0]).cross(d[2] - d[0]).normalized()
-		var mid: Vector3 = (d[0] + d[1] + d[2]) / 3.0
-		if norm.dot(mid - m.lerp(onder, 0.5)) < 0:
-			norm = -norm
-		var begin := v.size()
-		for q: Vector3 in d:
-			v.append(q)
-			nn.append(norm)
-		Bouwer._drie(v, idx, begin, begin + 1, begin + 2, norm)
-	return [v, nn, idx]
+	for l in lagen:
+		var t := float(l) / (lagen - 1)
+		var r := straal * lerpf(1.0, 0.13, pow(t, 0.92))
+		var y := h * lerpf(0.10, 0.93, t)
+		var aantal := maxi(5, int(lerpf(takken, 5, t)))
+		for k in aantal:
+			var a := (k + 0.5 * (l % 2) + rng.randf_range(-0.2, 0.2)) * TAU / aantal
+			var uit_ := Vector3(cos(a), 0, sin(a))
+			var zij := Vector3(-sin(a), 0, cos(a))
+			var lang := r * rng.randf_range(0.86, 1.12)
+			var hang := lerpf(0.42, -0.35, t) + rng.randf_range(-0.07, 0.07)      # onderaan hangend, bovenaan omhoog
+			var tint := Color(0.10, 0.22, 0.13).lerp(Color(0.21, 0.33, 0.17), rng.randf())
+			for kaart in 2:
+				var kantel := (0.45 if kaart == 0 else -0.5) + rng.randf_range(-0.15, 0.15)
+				var dwars := (zij * cos(kantel) + Vector3.UP * sin(kantel)) * lang * 0.34
+				var begin := v.size()
+				for q in 4:
+					var u := q / 3.0
+					var m := uit_ * lang * u + Vector3(0, y + lang * hang * (1.0 - u) + lang * 0.16 * u * u - lang * 0.16, 0)
+					for kant: float in [-1.0, 1.0]:
+						v.append(m + dwars * kant)
+						nn.append((uit_ * (0.35 + 0.5 * u) + Vector3.UP * 0.75 + zij * kant * 0.25).normalized())
+						uv.append(Vector2(0.5 + kant * 0.5, 1.0 - u))
+						kl.append(Color(tint * lerpf(0.42, 1.0, u), sneeuw * lerpf(0.5, 1.1, u)))
+				for q in 3:
+					var i := begin + q * 2
+					idx.append_array([i, i + 1, i + 2, i + 1, i + 3, i + 2])
+	# donkere kern, zodat je niet door de boom heen kijkt
+	var kern := v.size()
+	for q in 9:
+		var a := q * TAU / 8
+		var uit_ := Vector3(cos(a), 0, sin(a))
+		v.append_array([uit_ * straal * 0.55 + Vector3(0, h * 0.10, 0), uit_ * 0.01 + Vector3(0, h * 0.95, 0)])
+		nn.append_array([uit_, uit_])
+		uv.append_array([Vector2(0.5, 0.55), Vector2(0.5, 0.55)])
+		kl.append_array([Color(0.035, 0.07, 0.05, 0.0), Color(0.05, 0.10, 0.07, 0.0)])
+		if q < 8:
+			var i := kern + q * 2
+			idx.append_array([i, i + 1, i + 2, i + 1, i + 3, i + 2])
+	var d := []
+	d.resize(Mesh.ARRAY_MAX)
+	d[Mesh.ARRAY_VERTEX] = v
+	d[Mesh.ARRAY_NORMAL] = nn
+	d[Mesh.ARRAY_TEX_UV] = uv
+	d[Mesh.ARRAY_COLOR] = kl
+	d[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
+	mesh.surface_set_material(0, takmateriaal())
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	n.add_child(mi)
+	return mi
+
+
+static func takmateriaal() -> ShaderMaterial:
+	if _takmat == null:
+		var beeld := Image.load_from_file(ProjectSettings.globalize_path("res://texturen/tak.png"))
+		beeld.generate_mipmaps()
+		_takmat = ShaderMaterial.new()
+		_takmat.shader = preload("res://shaders/tak.gdshader")
+		_takmat.set_shader_parameter("tak", ImageTexture.create_from_image(beeld))
+	return _takmat
 
 
 static func orgel(n: Node3D, uit: Dictionary) -> Node3D:
@@ -248,7 +285,7 @@ static func kale_boom(n: Node3D, rng: RandomNumberGenerator) -> void:
 
 static func _groei(b: Bouwer, p: Vector3, richting: Vector3, l: float, dik: float, diep: int, rng: RandomNumberGenerator) -> void:
 	var e := p + richting.normalized() * l
-	b.balk(p, e, dik, [Color(0.24, 0.17, 0.13), 0, true], dik * 0.68, 6)
+	b.balk(p, e, dik, [Color(0.27, 0.21, 0.17), Bouwer.BAST, true], dik * 0.68, 9)
 	if diep < 4 and absf(richting.normalized().y) < 0.88:
 		b.balk(p + Vector3(0, dik * 0.8, 0), e + Vector3(0, dik * 0.55, 0), dik * 0.6, Bouwer.VERS, dik * 0.4, 5)
 	if diep == 0:
@@ -286,16 +323,25 @@ static func lantaarn(n: Node3D, schaduw: bool) -> void:
 
 ## Achtergrond: donkere sparren en een tweede rij daken.
 static func bos(n: Node3D, rng: RandomNumberGenerator) -> void:
-	var b := Bouwer.new()
-	for i in 130:
-		var x := rng.randf_range(-46, 46)
-		var z := rng.randf_range(-34, -17)
-		var h := rng.randf_range(4.5, 8.5)
-		var y := heuvel(x, z) - 0.3
-		var k := Color(0.06, 0.10, 0.13).lerp(Color(0.10, 0.16, 0.16), rng.randf())
-		for l in 3:
-			b.cil(h * (0.27 - l * 0.06), 0.0, h * 0.5, Vector3(x, y + h * (0.12 + l * 0.22), z), [k, 8, true], 9)
-	b.klaar(n)
+	var soorten: Array = []
+	for i in 4:
+		var mi := spar(n, 1.0, rng.randf_range(0.20, 0.26), 19, 10, 0.8, rng)
+		soorten.append(mi.mesh)
+		mi.queue_free()
+	for mesh: Mesh in soorten:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = 38
+		for i in mm.instance_count:
+			var x := rng.randf_range(-46, 46)
+			var z := rng.randf_range(-34, -17)
+			var h := rng.randf_range(5.0, 9.5)
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * h), Vector3(x, heuvel(x, z) - 0.05 * h, z)))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
 
 
 static func heuvel(x: float, z: float) -> float:

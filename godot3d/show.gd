@@ -12,6 +12,7 @@ extends Node
 ##   godot --path godot3d -- --demo                 alles 2x zo snel, en geluid ook na 23:00
 ##   godot --path godot3d -- --camera 2             ander standpunt (1 dorp, 2 plein, 3 rechts, 4 links, 5 van boven, 6 vooraan)
 ##   godot --path godot3d -- --licht                lichter voor een zwakke videokaart
+##   godot --path godot3d -- --verf 1               hoe sterk het olieverffilter is: 0 (foto) tot 1 (schilderij); standaard 0.3
 ##   godot --path godot3d -- --geen-filter          zonder het geschilderde filter
 ##   godot --path godot3d -- --stil                 zonder geluid
 ## Toetsen: pijl omlaag/omhoog volgende/vorige dorp, spatie nieuw verhaal, 1-6 standpunt,
@@ -50,6 +51,9 @@ func _ready() -> void:
 	_doek = _laag(Vector2i(W, H))
 	_doek.own_world_3d = true
 	_doek.msaa_3d = Viewport.MSAA_2X if _args.has("licht") else Viewport.MSAA_4X
+	if _args.has("licht"):                          # minder pixels, daarna bijgescherpt
+		_doek.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+		_doek.scaling_3d_scale = 0.67
 	_maak_schilder()
 	_ballonnen = Control.new()
 	_ballonnen.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -190,6 +194,10 @@ func _maak_schilder() -> void:
 	_vlak(glad, Vector2(320, 180), preload("res://shaders/vervaag.gdshader"), richting.get_texture())
 	_verf = _vlak(self, Vector2(W, H), preload("res://shaders/schilder.gdshader"), _doek.get_texture())
 	_verf.set_shader_parameter("stappen", 4 if _args.has("licht") else 6)
+	var verf := clampf(float(_args.get("verf", 0.3)), 0.0, 1.0)
+	_verf.set_shader_parameter("straal", lerpf(1.5, 4.5, verf))
+	_verf.set_shader_parameter("scherpte", lerpf(0.95, 0.22, verf))
+	_verf.set_shader_parameter("haren", verf)
 	_verf.set_shader_parameter("richting", glad.get_texture())
 	var rng := RandomNumberGenerator.new()                    # ruis voor de penseelharen
 	rng.seed = 4

@@ -184,10 +184,10 @@ func _maak_omgeving() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = lucht
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.52, 0.62, 0.84)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color(0.58, 0.63, 0.75)
+	env.ambient_light_energy = 0.44
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.0
+	env.tonemap_exposure = 1.22
 	env.tonemap_white = 3.0
 	env.glow_enabled = true
 	env.glow_intensity = 0.55
@@ -202,8 +202,17 @@ func _maak_omgeving() -> void:
 	env.fog_density = 0.85
 	env.fog_sky_affect = 0.0
 	env.ssao_enabled = not licht
-	env.ssao_radius = 1.0
-	env.ssao_intensity = 2.6
+	env.ssao_radius = 1.2
+	env.ssao_intensity = 2.4
+	env.ssil_enabled = not licht                      # licht dat van sneeuw en muren terugkaatst
+	env.ssil_radius = 4.0
+	env.ssil_intensity = 1.1
+	env.volumetric_fog_enabled = not licht            # nevel: een gloed om elke lantaarn
+	env.volumetric_fog_density = 0.007
+	env.volumetric_fog_albedo = Color(0.85, 0.9, 1.0)
+	env.volumetric_fog_length = 60.0
+	env.volumetric_fog_ambient_inject = 0.0
+	env.volumetric_fog_sky_affect = 0.0
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.0
 	var we := WorldEnvironment.new()
@@ -211,8 +220,10 @@ func _maak_omgeving() -> void:
 	add_child(we)
 	# maanlicht schuin van voren, zodat gevels en poppetjes vorm krijgen
 	var zon := DirectionalLight3D.new()
-	zon.light_color = Color(0.74, 0.82, 1.0)
-	zon.light_energy = 0.8
+	zon.light_color = Color(0.80, 0.86, 1.0)
+	zon.light_energy = 0.62
+	zon.light_volumetric_fog_energy = 0.3
+	zon.light_angular_distance = 0.6
 	zon.shadow_enabled = true
 	zon.shadow_blur = 1.6
 	zon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -241,6 +252,7 @@ func _maak_grond() -> void:
 	mi.mesh = st.commit()
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/grond.gdshader")
+	Bouwer.geef_fotos(mat)
 	mat.set_shader_parameter("baan", baan)
 	mat.set_shader_parameter("keien", keien)
 	mi.material_override = mat
@@ -827,7 +839,7 @@ func _deeltjes_mat(kleur: Color) -> StandardMaterial3D:
 
 func _maak_sneeuwval() -> void:
 	var p := GPUParticles3D.new()
-	p.amount = 1500
+	p.amount = 2200
 	p.lifetime = 20.0
 	p.preprocess = 20.0
 	p.visibility_aabb = AABB(Vector3(-40, -20, -30), Vector3(80, 24, 60))
@@ -849,7 +861,7 @@ func _maak_sneeuwval() -> void:
 	pm.scale_max = 1.6
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.11, 0.11)
+	q.size = Vector2(0.075, 0.075)
 	q.material = _deeltjes_mat(Color(0.95, 0.97, 1.0, 0.95))
 	p.draw_pass_1 = q
 	add_child(p)
