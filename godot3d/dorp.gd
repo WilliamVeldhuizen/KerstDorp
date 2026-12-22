@@ -31,11 +31,13 @@ const DORPEN := [
 	["scandinavisch", "Noors vissersdorp"],
 	["avercamp", "IJspret van Avercamp"],
 	["jaarsveld", "De Kerkstraat, Jaarsveld"],
+	["slotgracht", "De slotgracht van Jaarsveld"],
 ]
 
 const EILANDEN := {                              # dorpen aan het water: het land, de rest is ijs
 	"giethoorn": [Rect2(-44, -16, 34.4, 23.0), Rect2(-6.2, -16, 14.8, 23.0), Rect2(12.0, -16, 32.0, 23.0), Rect2(-44, 15.6, 88, 24)],
 	"avercamp": [Rect2(-44, -16, 88, 21.8), Rect2(-44, 15.6, 88, 24)],
+	"slotgracht": [Rect2(-44, -16, 50.0, 20.6), Rect2(11.0, -16, 33.0, 17.6), Rect2(13.0, 6.3, 8.6, 4.4), Rect2(-44, 15.4, 88, 24)],
 	"scandinavisch": [Rect2(-44, -16, 29.0, 44), Rect2(-15.0, -16, 30.0, 23.4), Rect2(15.0, -16, 29.0, 44)],
 }
 const BANEN := {                                 # sleebaan: midden x, z, straal x, z en de halve lengte van het rechte stuk
@@ -1094,6 +1096,91 @@ func _bouw_jaarsveld() -> void:
 	paal.scale = Vector3.ONE * 1.35
 	lantaarns.append(paal)
 	Plein.lantaarn(paal, false)
+
+
+## De dubbele gracht rond het verdwenen kasteel van Jaarsveld: jachthuis en rieten schuur, de boogbrug, Huis te Jaarsveld,
+## een theekoepel op een eilandje en de dorpskerk erachter. Iedereen schaatst.
+func _bouw_slotgracht() -> void:
+	var b := Bouwer.new()
+	_eilanden(null)
+	for w: Array in [[-28, 4.6, 6, 4.6], [6, 4.6, 6, -14], [11, 1.6, 28, 1.6], [11, 1.6, 11, -14], [13, 10.7, 21.6, 10.7], [13, 6.3, 21.6, 6.3], [13, 6.3, 13, 10.7], [21.6, 6.3, 21.6, 10.7], [-28, 15.4, 28, 15.4]]:
+		Gebouwen.wal(b, Vector3(w[0], -0.2, w[1]), Vector3(w[2], -0.2, w[3]), _rng)
+	for i in 110:                                              # riet langs de oever vooraan en om het eilandje
+		var rx := _rng.randf_range(-21, 21)
+		var rz := 15.3
+		if i > 80:
+			rx = _rng.randf_range(12.7, 21.9)
+			rz = 6.0 if i % 3 else 10.95
+		elif absf(rx + 1.5) < 5.0:
+			continue
+		var hoog := _rng.randf_range(0.6, 1.25)
+		b.balk(Vector3(rx, -0.2, rz), Vector3(rx + _rng.randf_range(-0.25, 0.25), hoog, rz), 0.018, [Color(0.48, 0.38, 0.22), 0, false])
+		b.bol(0.05, Vector3(rx, hoog, rz), [Color(0.35, 0.22, 0.13), 0, false], Vector3(0.7, 2.6, 0.7))
+	Streken.parkhek(b, [Vector3(1.2, 0, -4.6), Vector3(5.4, 0, -4.6)])
+	Streken.haag(b, Vector3(23.4, 0, 0.6), Vector3(12.6, 0, 0.6))
+	b.klaar(self)
+	_ijsvlakte()
+	Jaarsveld.rietschuur(_plek(-20.6, -2.4, 4), _uit)
+	Jaarsveld.jachthuis(_plek(-4.6, -2.2), _uit)
+	Jaarsveld.herenhuis(_plek(12.6, -3.2, -4), _uit)
+	_wijzers = Jaarsveld.kerk(_plek(-12.6, -11.4, 0, 0.3), _uit)
+	Jaarsveld.boogbrug(_plek(8.5, -1.6), 7.4, 2.6, _uit)
+	Jaarsveld.plankbrug(_plek(8.5, -8.4), 6.6)
+	var koepel := _plek(17.5, 8.5)
+	koepel.scale = Vector3.ONE * 0.86
+	Jaarsveld.theekoepel(koepel, _uit)
+	Jaarsveld.leilinden(_plek(-20.4, 0.4), 5, 2.1, _uit, _rng)
+	Jaarsveld.toegangshek(_plek(12.9, -1.2, 28), _uit)
+	_achterrij([[-30.0, -8.0, "laag", Color(0.45, 0.27, 0.20)]])
+	Gebouwen.punter(_plek(-13.6, 5.5, 4, -0.28), Color(0.36, 0.23, 0.15))
+	Gebouwen.punter(_plek(8.4, 3.0, 68, -0.28), Color(0.27, 0.30, 0.25))
+	boom = Vector3(-10.0, 0, 0.8)
+	boom_hoogte = 6.8
+	Plein.kerstboom(_plek(boom.x, boom.z), boom_hoogte, _uit, _rng)
+	_hinder(boom.x, boom.z, 2.0)
+	for p: Array in [[14.4, 8.6, 2.0], [5.0, -2.6, 2.2], [25.0, -0.6, 3.4]]:
+		Plein.kerstboom(_plek(p[0], p[1]), p[2], _uit, _rng, false)
+		_hinder(p[0], p[1], 0.8)
+	for p: Array in [[3.2, -6.6], [13.6, -11.5], [24.6, -4.6], [-23.0, 2.2], [-19.8, 16.8], [20.8, 16.6]]:
+		var kb := _plek(p[0], p[1])
+		kb.scale = Vector3.ONE * (1.5 if p[1] < -4.0 else 1.0)
+		Plein.kale_boom(kb, _rng)
+		_hinder(p[0], p[1], 0.4)
+	var t := _plek(-15.4, 2.2, 6)
+	t.scale = Vector3.ONE * 1.15
+	Plein.koek_en_zopie(t, _uit)
+	_hinder(-15.4, 2.2, 1.9)
+	_verhaal.kraam = t
+	_verhaal.koopman = _pop("sta", t.to_global(Vector3(0, 0, 0.4)), t.to_global(Vector3(0, 0, 5)), {"soort": "vrouw", "jas": Color(0.22, 0.28, 0.40), "hoed": "kapje", "sjaal": Color(0.55, 0.16, 0.12)})
+	Plein.sneeuwpop(_plek(-19.6, 3.4, 14))
+	_hinder(-19.6, 3.4, 0.8)
+	for p: Array in [[-12.4, 4.0], [-6.2, 4.0], [5.2, 4.0], [11.8, 1.0], [-18.0, 4.0]]:
+		var paal := _plek(p[0], p[1])
+		if p[0] < 6.0:                                         # die bij het herenhuis brandt altijd: de opsteker blijft aan zijn kant
+			lantaarns.append(paal)
+		Plein.lantaarn(paal, true)
+		_hinder(p[0], p[1], 0.25)
+	Huis.slinger(_uit, self, Vector3(-12.4, 3.7, 4.0), Vector3(-6.2, 3.7, 4.0), 0.5, 0.36, Color(1.0, 0.76, 0.40))
+	Huis.slinger(_uit, self, Vector3(-6.2, 3.7, 4.0), Vector3(5.2, 3.7, 4.0), 0.8, 0.36, Color(1.0, 0.76, 0.40))
+	for h: Array in [[-6.0, -3.4, 2.2], [-1.7, -4.4, 2.9], [0.0, -4.0, 2.4]]:
+		_hinder(h[0], h[1], h[2])
+	for p: Array in [[-16.6, 3.9, -16, 12], [-13.8, 4.0, -12, 12], [-9.0, 4.0, -8, 12], [-7.6, 2.2, -10, 0.8], [-4.4, 3.9, -4, 12], [-1.0, 3.9, 0, 12], [1.8, 3.9, 3, 12], [4.0, 3.4, 8, 12], [-12.8, 2.6, -15.4, 2.2], [-3.2, 0.2, -3.4, -2], [14.6, -0.8, 17, 8], [18.4, -0.9, 18.4, -4], [21.6, -0.8, 17, 8], [16.4, -0.6, 17, 8]]:
+		_kijkplek(p[0], p[1], p[2], p[3])
+	var kade := Rect2(-19.0, -0.6, 24.4, 4.7)
+	_wandelaars(11, kade)
+	_wandelaars(4, Rect2(14.0, -1.6, 9.0, 1.4))
+	_verhaal.wandelaars.resize(_verhaal.wandelaars.size() - 3)        # die bij het herenhuis blijven daar
+	_kinderen(6, Vector3(-1.6, 0, 2.6), kade)
+	_koor(Vector3(2.8, 0, -0.2))
+	_verhaal.gevecht = Vector3(-1.4, 0, 2.7)
+	_verhaal.praatplek = Vector3(-4.2, 0, 3.0)
+	_schaatsers(11, Vector3(-5.0, -0.3, 10.2), 14.5, 4.0)
+	for i in 4:                                                # deze rijden een rondje om de theekoepel
+		var p := _pop("schaats", Vector3(17, 0, 8.5), Vector3.INF, _kleding(i * 5 + 2, i == 2))
+		p.vijver = [Vector3(17.3, -0.3, 8.5), 7.6, 5.0]
+		p.begin_op_ijs(i * TAU / 4 + 0.4, 0.95)
+	_pop("kijk", Vector3(8.0, 1.05, -1.2), Vector3(3, 0, 12), _kleding(11))      # op de brug
+	_pop("kijk", Vector3(9.0, 1.05, -1.2), Vector3(12, 0, 12), _kleding(6))
 
 
 ## Het plein. Zonder keuzes is dat het klassieke plein van het Hollandse dorp; elk ander dorp geeft in anders zijn eigen

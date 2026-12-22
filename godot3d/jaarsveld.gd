@@ -298,3 +298,271 @@ static func dijk(n: Node3D, trap_x: float, voet: float, uit: Dictionary, rng: Ra
 			b.balk(Vector3(x, 0.2, voet + 1.5), Vector3(x + rng.randf_range(-0.06, 0.06), 1.35, voet + 1.5), 0.07, Bouwer.HOUT, 0.06, 7)
 			b.bol(0.09, Vector3(x, 1.38, voet + 1.5), Bouwer.VERS, Vector3(1, 0.6, 1))
 	b.klaar(n)
+
+
+# --- de slotgracht ---------------------------------------------------------------------------------------
+
+const RIET_ := [Color(0.42, 0.35, 0.24), Bouwer.RIET, false]
+const LUIKROOD := [Color(0.42, 0.06, 0.05), Bouwer.PLANKEN, false]
+
+
+## Raam met een open luik ernaast (kant: -1 links, 1 rechts).
+static func _luikraam(n: Node3D, b: Bouwer, m: Vector3, maat: Vector2, kant: float, uit: Dictionary, rng: RandomNumberGenerator, groot := false) -> void:
+	Huis.raam(n, b, m, maat, Vector2(3, 4), uit, rng, groot, 1 + rng.randi() % 3)
+	b.blok(Vector3(maat.x * 0.8, maat.y * 0.62, 0.06), m + Vector3(kant * (maat.x * 0.95 + 0.06), -maat.y * 0.17, 0.07), LUIKROOD)
+
+
+## Het jachthuis tussen de grachten: topgevel met een steil rieten dak en links een laag vleugeltje met rode pannen.
+static func jachthuis(n: Node3D, uit: Dictionary) -> void:
+	var b := Bouwer.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1670
+	var muur := [Color(0.50, 0.33, 0.25), Bouwer.BAKSTEEN, false]
+	var w := 5.8
+	var h := 2.9
+	var nok := 7.2
+	var diep := 8.0
+	b.plaat(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(w / 2, nok), Vector2(0, h)]), diep, Vector3.ZERO, muur)
+	var hoek := atan2(nok - h, w / 2)
+	var l := Vector2(w / 2, nok - h).length() + 0.5
+	for s: float in [-1.0, 1.0]:
+		var langs := Vector3(cos(hoek) * s, -sin(hoek), 0)
+		var op := Vector3(sin(hoek) * s, cos(hoek), 0)
+		var top := Vector3(w / 2, nok + 0.05, -diep / 2 - 0.05)
+		b.blok(Vector3(l, 0.34, diep - 0.1), top + langs * l / 2 + op * 0.05, RIET_, Vector3(0, 0, -hoek * s))
+		b.sneeuwdek(Vector3(l * 0.74, 0.34, diep), top + langs * (l * 0.37 - 0.05) + op * 0.32, Vector3(0, 0, -hoek * s), 0.3)
+		b.blok(Vector3(l - 0.3, 0.16, 0.36), top + langs * (l / 2 - 0.1) + op * 0.14 + Vector3(0, 0, diep / 2 - 0.02), muur, Vector3(0, 0, -hoek * s))
+	b.kussen(Vector3(0.7, 0.3, diep), Vector3(w / 2, nok + 0.38, -diep / 2), Bouwer.VERS, Vector3.ZERO, 0.14)
+	Huis.schoorsteen(n, b, Vector3(w / 2, nok - 0.5, -0.5), uit)
+	b.blok(Vector3(w, 0.4, 0.08), Vector3(w / 2, 0.2, 0.02), [Color(0.10, 0.10, 0.11), 0, false])
+	Huis.strek = [Color(0.56, 0.36, 0.26), 0, false]
+	_luikraam(n, b, Vector3(w * 0.5, 4.45, 0), Vector2(0.95, 1.5), 1.0, uit, rng)
+	_luikraam(n, b, Vector3(w * 0.72, 1.6, 0), Vector2(1.0, 1.7), -1.0, uit, rng, true)
+	Huis.strek = []
+	Huis.deur(n, b, 1.2, Color(0.36, 0.06, 0.05), uit, rng)
+	Huis.deurlamp(n, b, 2.05, uit)
+	# het vleugeltje
+	var vw := 2.6
+	b.plaat(PackedVector2Array([Vector2(-vw, 0), Vector2(0, 0), Vector2(0, 2.7), Vector2(-vw / 2 + 0.35, 4.5), Vector2(-vw / 2 - 0.35, 4.5), Vector2(-vw, 2.7)]), 0.35, Vector3(0, 0, -0.5), muur)
+	b.blok(Vector3(vw, 2.7, 4.6), Vector3(-vw / 2, 1.35, -3.1), muur)
+	var vh := atan2(1.7, vw / 2)
+	for s: float in [-1.0, 1.0]:
+		var langs := Vector3(cos(vh) * s, -sin(vh), 0)
+		var op := Vector3(sin(vh) * s, cos(vh), 0)
+		var top := Vector3(-vw / 2, 4.35, -3.1)
+		b.blok(Vector3(2.3, 0.14, 4.5), top + langs * 1.15, [ROOD, Bouwer.PANNEN, false], Vector3(0, 0, -vh * s))
+		b.sneeuwdek(Vector3(1.5, 0.28, 4.5), top + langs * 0.72 + op * 0.16, Vector3(0, 0, -vh * s), 0.25)
+	b.blok(Vector3(0.95, 1.2, 0.7), Vector3(-vw / 2, 4.9, -0.75), muur)
+	b.blok(Vector3(1.1, 0.14, 0.85), Vector3(-vw / 2, 5.5, -0.75), Bouwer.ZWART)
+	b.kussen(Vector3(1.0, 0.2, 0.8), Vector3(-vw / 2, 5.66, -0.75), Bouwer.VERS, Vector3.ZERO, 0.09)
+	uit["schoorstenen"].append(n.to_global(Vector3(-vw / 2, 5.9, -0.75)))
+	b.blok(Vector3(vw, 0.4, 0.08), Vector3(-vw / 2, 0.2, -0.48), [Color(0.10, 0.10, 0.11), 0, false])
+	_luikraam(n, b, Vector3(-vw * 0.62, 1.5, -0.5), Vector2(0.85, 1.05), 1.0, uit, rng, true)
+	_luikraam(n, b, Vector3(-vw * 0.5, 3.15, -0.5), Vector2(0.5, 0.65), -1.0, uit, rng)
+	Huis.sneeuwwal(b, -vw, w, 1.2, rng)
+	b.klaar(n)
+	uit["gevels"].append([n, Vector3(w * 0.7, 1.6, 1.2), w])
+	uit["gevels"].append([n, Vector3(-vw * 0.6, 1.5, 0.8), vw])
+
+
+## De rieten schuur ernaast: halfronde stalraampjes en een deur met een boog.
+static func rietschuur(n: Node3D, uit: Dictionary) -> void:
+	var b := Bouwer.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1671
+	var w := 9.4
+	var h := 2.7
+	var nok := 6.4
+	var diep := 6.0
+	var muur := [Color(0.44, 0.28, 0.23), Bouwer.BAKSTEEN, false]
+	b.blok(Vector3(w, h, diep), Vector3(w / 2, h / 2, -diep / 2), muur)
+	Streken._zijgevels(b, w, h, nok, diep, muur)
+	var hoek := atan2(nok - h, diep / 2)
+	var l := Vector2(diep / 2, nok - h).length() + 0.5
+	for kant: float in [1.0, -1.0]:
+		var langs := Vector3(0, -sin(hoek), cos(hoek) * kant)
+		var op := Vector3(0, cos(hoek), sin(hoek) * kant)
+		var top := Vector3(w / 2, nok, -diep / 2)
+		b.blok(Vector3(w + 0.4, 0.34, l), top + langs * l / 2, RIET_, Vector3(hoek * kant, 0, 0))
+		b.sneeuwdek(Vector3(w + 0.4, 0.34, l * 0.76), top + langs * (l * 0.38 - 0.05) + op * 0.27, Vector3(hoek * kant, 0, 0), 0.35)
+	b.kussen(Vector3(w + 0.4, 0.34, 0.6), Vector3(w / 2, nok + 0.24, -diep / 2), Bouwer.VERS, Vector3.ZERO, 0.16)
+	for x: float in [1.3, 2.9, 6.5, 8.1]:
+		Huis.boograam(n, b, Vector3(x, 1.15, 0), 0.85, 0.85, uit, rng)
+	b.plaat(Huis.boog(1.6, 2.45), 0.1, Vector3(w / 2 - 0.8, 0, 0.06), [Color(0.56, 0.36, 0.26), 0, false])
+	b.plaat(Huis.boog(1.3, 2.25), 0.1, Vector3(w / 2 - 0.65, 0, 0.1), [Color(0.09, 0.15, 0.12), Bouwer.PLANKEN, false])
+	uit["deuren"].append(n.to_global(Vector3(w / 2, 0, 0.6)))
+	Huis.deurlamp(n, b, w / 2 + 1.1, uit)
+	Streken._guirlande(n, b, Vector3(0.2, 2.45, 0.2), Vector3(w - 0.2, 2.45, 0.2), 0.12, uit)
+	Huis.sneeuwwal(b, 0.0, w, w / 2, rng)
+	b.klaar(n)
+	uit["gevels"].append([n, Vector3(w * 0.25, 1.5, 1.2), w])
+
+
+## Huis te Jaarsveld (1760): een laag, breed herenhuis met schilddak, zwarte luiken en een wapenschild boven de deur.
+static func herenhuis(n: Node3D, uit: Dictionary) -> void:
+	var b := Bouwer.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1760
+	var w := 11.4
+	var h := 3.7
+	var diep := 7.0
+	var hoog := 2.9
+	b.blok(Vector3(w, h, diep), Vector3(w / 2, h / 2, -diep / 2), [Color(0.52, 0.30, 0.22), Bouwer.BAKSTEEN, false])
+	b.blok(Vector3(w + 0.3, 0.4, diep + 0.3), Vector3(w / 2, h - 0.05, -diep / 2), Huis.LIJST)
+	b.blok(Vector3(w + 0.6, 0.12, diep + 0.6), Vector3(w / 2, h + 0.2, -diep / 2), Bouwer.WIT)
+	var hoek := atan2(hoog, diep / 2)
+	var l := Vector2(diep / 2, hoog).length() + 0.3
+	for d: Array in [[LEI, 0.0, 0.0], [Bouwer.VERS, 0.17, 0.32]]:   # schilddak: pannen, daarop een dik pak sneeuw
+		var op: float = d[1]
+		var in_: float = d[2]
+		for q: Array in [[0.0, w + 0.5, Vector3(w / 2, h + 0.24, 0.25)], [PI / 2, diep + 0.5, Vector3(w + 0.25, h + 0.24, -diep / 2)], [-PI / 2, diep + 0.5, Vector3(-0.25, h + 0.24, -diep / 2)]]:
+			var half: float = float(q[1]) / 2
+			var ho := hoek if q[0] == 0.0 else hoek
+			b.basis_xf = Transform3D(Basis(Vector3.UP, q[0]) * Basis(Vector3.RIGHT, -(PI / 2 - ho)), q[2])
+			var smal := maxf(0.02, half - l * cos(hoek))
+			b.plaat(PackedVector2Array([Vector2(-half + in_, in_), Vector2(half - in_, in_), Vector2(smal, l), Vector2(-smal, l)]), 0.16, Vector3(0, 0, op), d[0])
+		b.basis_xf = Transform3D.IDENTITY
+	b.kussen(Vector3(w - diep + 0.8, 0.34, 0.7), Vector3(w / 2, h + hoog + 0.42, -diep / 2), Bouwer.VERS, Vector3.ZERO, 0.16)
+	for x: float in [w / 2 - 2.3, w / 2 + 2.3]:
+		Huis.schoorsteen(n, b, Vector3(x, h + hoog - 0.4, -diep / 2), uit)
+	for x: float in [2.9, w - 2.9]:
+		Streken._kapel(n, b, Vector3(x, h + 1.25, -0.75), Huis.LIJST, LEI, uit, rng)
+	b.blok(Vector3(w, 0.45, 0.1), Vector3(w / 2, 0.22, 0.03), [Color(0.35, 0.34, 0.36), 0, true])
+	for i in 5:
+		if i == 2:
+			continue
+		var x := w * (i + 0.5) / 5
+		Huis.raam(n, b, Vector3(x, 1.85, 0), Vector2(1.05, 2.0), Vector2(3, 5), uit, rng, true, 1 + i % 3)
+		for s: float in [-1.0, 1.0]:
+			b.blok(Vector3(0.38, 2.05, 0.06), Vector3(x + s * 0.82, 1.85, 0.05), [Color(0.05, 0.07, 0.06), Bouwer.PLANKEN, false])
+	b.blok(Vector3(1.75, 3.0, 0.12), Vector3(w / 2, 1.5, 0.05), Huis.LIJST)
+	Huis.deur(n, b, w / 2, Color(0.07, 0.12, 0.10), uit, rng)
+	b.plaat(PackedVector2Array([Vector2(-0.8, 0), Vector2(0.8, 0), Vector2(0.62, 0.35), Vector2(0.7, 0.8), Vector2(0.35, 1.25), Vector2(-0.35, 1.25), Vector2(-0.7, 0.8), Vector2(-0.62, 0.35)]), 0.14, Vector3(w / 2, 2.85, 0.2), Huis.LIJST)
+	b.blok(Vector3(0.42, 0.5, 0.05), Vector3(w / 2, 3.42, 0.24), [Color(0.55, 0.07, 0.06), 0, false])
+	b.bol(0.12, Vector3(w / 2, 3.8, 0.24), Bouwer.GOUD)
+	Huis.deurlamp(n, b, w / 2 + 1.05, uit)
+	Streken._guirlande(n, b, Vector3(0.1, 3.36, 0.3), Vector3(w / 2 - 1.0, 3.36, 0.3), 0.1, uit)
+	Streken._guirlande(n, b, Vector3(w / 2 + 1.0, 3.36, 0.3), Vector3(w - 0.1, 3.36, 0.3), 0.1, uit)
+	Huis.sneeuwwal(b, 0.0, w, w / 2, rng)
+	b.klaar(n)
+	uit["gevels"].append([n, Vector3(w * 0.2, 1.7, 1.4), w])
+	uit["gevels"].append([n, Vector3(w * 0.8, 1.7, 1.4), w])
+
+
+## Gemetselde brug met twee bogen, langs x, midden op 0.
+static func boogbrug(n: Node3D, lengte: float, br: float, uit: Dictionary) -> void:
+	var b := Bouwer.new()
+	var steen := [Color(0.46, 0.31, 0.25), Bouwer.BAKSTEEN, false]
+	var p := PackedVector2Array([Vector2(-lengte / 2, -0.6)])
+	for m: float in [-lengte * 0.2, lengte * 0.2]:
+		var r := lengte * 0.15
+		for i in 11:
+			var a := PI - i * PI / 10
+			p.append(Vector2(m + cos(a) * r, -0.6 + sin(a) * 1.25))
+	p.append(Vector2(lengte / 2, -0.6))
+	var boven := PackedVector2Array()
+	for i in 13:
+		var t := 1.0 - i / 6.0
+		boven.append(Vector2(t * lengte / 2, 1.0 - 0.75 * t * t))
+	p.append_array(boven)
+	b.plaat(p, br, Vector3(0, 0, br / 2), steen)
+	for z: float in [-br / 2 + 0.14, br / 2 - 0.14]:           # borstwering met een dekplaat vol sneeuw
+		for i in 12:
+			var a := boven[i]
+			var e := boven[i + 1]
+			var m := (a + e) / 2
+			var hk := atan2(e.y - a.y, e.x - a.x) + PI
+			b.blok(Vector3(a.distance_to(e) + 0.04, 0.5, 0.26), Vector3(m.x, m.y + 0.22, z), steen, Vector3(0, 0, hk))
+			b.kussen(Vector3(a.distance_to(e) + 0.05, 0.16, 0.36), Vector3(m.x, m.y + 0.54, z), Bouwer.VERS, Vector3(0, 0, hk), 0.07)
+	for i in 6:
+		b.kussen(Vector3(lengte / 6 + 0.1, 0.14, br - 0.5), Vector3(-lengte / 2 + (i + 0.5) * lengte / 6, 1.0 - 0.75 * pow((i - 2.5) / 3.0, 2.0) + 0.02, 0), Bouwer.VERS, Vector3.ZERO, 0.06)
+	b.klaar(n)
+	Huis.slinger(uit, n, Vector3(-lengte / 2, 0.75, br / 2 + 0.06), Vector3(0, 1.4, br / 2 + 0.06), 0.12, 0.3, Color(1.0, 0.76, 0.40))
+	Huis.slinger(uit, n, Vector3(0, 1.4, br / 2 + 0.06), Vector3(lengte / 2, 0.75, br / 2 + 0.06), 0.12, 0.3, Color(1.0, 0.76, 0.40))
+
+
+## Rank plankenbruggetje met touwleuning, langs x.
+static func plankbrug(n: Node3D, lengte: float) -> void:
+	var b := Bouwer.new()
+	b.blok(Vector3(lengte, 0.12, 1.1), Vector3(0, 0.5, 0), Bouwer.HOUT)
+	b.kussen(Vector3(lengte, 0.12, 1.0), Vector3(0, 0.6, 0), Bouwer.VERS, Vector3.ZERO, 0.05)
+	for x: float in [-lengte * 0.3, lengte * 0.3]:
+		for z: float in [-0.55, 0.55]:
+			b.cil(0.08, 0.07, 2.0, Vector3(x, -0.6, z), Bouwer.HOUT, 8)
+			b.bol(0.1, Vector3(x, 1.42, z), Bouwer.VERS)
+	for z: float in [-0.55, 0.55]:
+		for i in 8:
+			var f := func(t: float) -> Vector3: return Vector3((t - 0.5) * lengte * 0.6, 1.28 - 0.3 * 4.0 * t * (1.0 - t), z)
+			b.balk(f.call(i / 8.0), f.call((i + 1) / 8.0), 0.03, Bouwer.HOUT)
+	b.klaar(n)
+
+
+## Theekoepel: zeshoekig, met spitse ramen, een geschulpte rand en een ingezwenkt rieten dak.
+static func theekoepel(n: Node3D, uit: Dictionary) -> void:
+	var b := Bouwer.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	var wand := [Color(0.72, 0.68, 0.58), Bouwer.PLANKEN, false]
+	b.cil(1.75, 1.75, 0.3, Vector3.ZERO, [Color(0.45, 0.42, 0.40), 0, true], 6, Vector3(0, PI / 6, 0))
+	b.cil(1.5, 1.5, 2.7, Vector3(0, 0.3, 0), wand, 6, Vector3(0, PI / 6, 0))
+	for i in 3:                                                # de drie zijden aan de voorkant
+		var k := Node3D.new()
+		k.rotation.y = (i - 1) * PI / 3
+		n.add_child(k)
+		var kb := Bouwer.new()
+		Huis.boograam(k, kb, Vector3(0, 0.95 if i != 1 else 0.6, 1.31), 0.85, 1.65 if i != 1 else 2.0, uit, rng)
+		kb.klaar(k)
+	b.draai(PackedVector2Array([Vector2(2.35, 0), Vector2(1.7, 0.55), Vector2(1.0, 0.95), Vector2(0.45, 1.55), Vector2(0.1, 2.3), Vector2(0, 2.35)]), Vector3(0, 2.95, 0), RIET_, 12)
+	b.draai(PackedVector2Array([Vector2(2.0, 0.42), Vector2(1.66, 0.72), Vector2(1.0, 1.08), Vector2(0.45, 1.66), Vector2(0.08, 2.4), Vector2(0, 2.42)]), Vector3(0, 2.97, 0), Bouwer.VERS, 12)
+	b.balk(Vector3(0, 5.2, 0), Vector3(0, 6.1, 0), 0.05, Bouwer.GOUD, 0.01)
+	for i in 24:                                               # schulprand met lampjes
+		var a := i * TAU / 24
+		b.bol(0.2, Vector3(sin(a) * 2.22, 2.88, cos(a) * 2.22), Huis.LIJST, Vector3(1, 1, 0.4) if absf(cos(a)) > 0.7 else Vector3(0.5, 1, 0.8))
+		uit["lampjes"].append([n.to_global(Vector3(sin(a) * 2.36, 2.8, cos(a) * 2.36)), Color(1.0, 0.76, 0.40), null])
+	b.klaar(n)
+	uit["gevels"].append([n, Vector3(0, 1.6, 2.4), 3.0])
+
+
+## Leilinden: stammen met een plat, uitgebogen takkenscherm, met lampjes erin.
+static func leilinden(n: Node3D, aantal: int, stap: float, uit: Dictionary, rng: RandomNumberGenerator) -> void:
+	var b := Bouwer.new()
+	var bast := [Color(0.20, 0.16, 0.13), Bouwer.BAST, true]
+	for i in aantal:
+		var x := i * stap
+		b.balk(Vector3(x, 0, 0), Vector3(x + rng.randf_range(-0.06, 0.06), 4.3, 0), 0.13, bast, 0.06, 8)
+		for y: float in [2.3, 3.0, 3.7, 4.3]:
+			for s: float in [-1.0, 1.0]:
+				var e := Vector3(x + s * stap * 0.48, y + 0.22, rng.randf_range(-0.08, 0.08))
+				b.balk(Vector3(x, y, 0), e, 0.055, bast, 0.03, 6)
+				b.balk(Vector3(x, y + 0.07, 0), e + Vector3(0, 0.06, 0), 0.035, Bouwer.VERS, 0.02)
+				for k in 4:
+					var v := Vector3(x, y, 0).lerp(e, 0.3 + k * 0.2)
+					b.balk(v, v + Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(0.3, 0.55), rng.randf_range(-0.12, 0.12)), 0.018, bast, 0.006, 4)
+				for k in 2:
+					uit["lampjes"].append([n.to_global(Vector3(x, y, 0.08).lerp(e + Vector3(0, 0, 0.1), 0.35 + k * 0.45)), Color(1.0, 0.76, 0.40), null])
+	b.klaar(n)
+
+
+## Het gietijzeren toegangshek, midden op 0, met een sierboog waarin een lantaarn hangt.
+static func toegangshek(n: Node3D, uit: Dictionary) -> void:
+	var b := Bouwer.new()
+	var ijzer := [Color(0.06, 0.08, 0.10), Bouwer.METAAL, false]
+	for s: float in [-1.0, 1.0]:
+		b.balk(Vector3(s * 1.3, 0, 0), Vector3(s * 1.3, 3.0, 0), 0.07, ijzer, 0.06, 8)
+		b.bol(0.12, Vector3(s * 1.3, 3.08, 0), Bouwer.GOUD)
+		b.balk(Vector3(s * 2.3, 0, 0), Vector3(s * 2.3, 2.2, 0), 0.05, ijzer, 0.05, 8)
+		b.bol(0.09, Vector3(s * 2.3, 2.28, 0), Bouwer.VERS)
+		for y: float in [0.25, 1.0]:
+			b.balk(Vector3(s * 0.05, y, 0), Vector3(s * 2.3, y, 0), 0.03, ijzer)
+		for i in 14:
+			var x := 0.12 + i * 0.165
+			var top := 1.75 + 0.45 * absf(cos(x / 1.3 * PI / 2)) if x < 1.3 else 2.0
+			b.balk(Vector3(s * x, 0.1, 0), Vector3(s * x, top, 0), 0.018, ijzer)
+			b.bol(0.035, Vector3(s * x, top + 0.04, 0), Bouwer.GOUD, Vector3(0.8, 1.8, 0.8))
+	for i in 12:
+		var a := i * PI / 12
+		var e := (i + 1) * PI / 12
+		for r: float in [1.3, 1.12]:
+			b.balk(Vector3(cos(a) * r, 2.95 + sin(a) * r * 0.6, 0), Vector3(cos(e) * r, 2.95 + sin(e) * r * 0.6, 0), 0.03, ijzer)
+		uit["lampjes"].append([n.to_global(Vector3(cos(a) * 1.21, 2.95 + sin(a) * 0.73, 0.06)), Color(1.0, 0.76, 0.40), null])
+	b.klaar(n)
