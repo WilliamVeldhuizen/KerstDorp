@@ -340,6 +340,8 @@ static func bos(n: Node3D, rng: RandomNumberGenerator) -> void:
 			var h := rng.randf_range(3.2, 9.0) * (1.0 if rng.randf() < 0.75 else 0.55)
 			if absf(x) > 26.0 and rng.randf() < 0.4:            # ook opzij van het dorp
 				z = rng.randf_range(-16.0, 4.0)
+			else:
+				z -= vlak - 9.0
 			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * h), Vector3(x, heuvel(x, z) - 0.05 * h, z)))
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
@@ -348,6 +350,9 @@ static func bos(n: Node3D, rng: RandomNumberGenerator) -> void:
 		n.add_child(mi)
 
 
+static var vlak := 9.0                            # hoe ver naar achteren de grond vlak blijft; dorp.gd zet dit per dorp
+
+
 static func heuvel(x: float, z: float) -> float:
-	var rand := smoothstep(20.0, 34.0, absf(x)) * 2.2 + smoothstep(-9.0, -24.0, z) * 5.0 + smoothstep(18.5, 24.0, z) * 0.5
+	var rand := smoothstep(20.0, 34.0, absf(x)) * 2.2 + smoothstep(-vlak, -vlak - 15.0, z) * 5.0 + smoothstep(18.5, 24.0, z) * 0.5
 	return rand * (0.75 + 0.35 * sin(x * 0.17 + 1.0) * cos(z * 0.13))

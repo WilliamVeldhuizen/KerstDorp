@@ -863,7 +863,7 @@ def grond():
     def glad(a, b, t):
         t = np.clip((t - a) / (b - a), 0, 1)
         return t * t * (3 - 2 * t)
-    r = glad(20, 34, np.abs(X)) * 2.2 + glad(9, 24, -Z) * 5.0 + glad(18.5, 24, Z) * 0.5
+    r = glad(20, 34, np.abs(X)) * 2.2 + glad(D.get("vlak", 9.0), D.get("vlak", 9.0) + 15, -Z) * 5.0 + glad(18.5, 24, Z) * 0.5
     H = r * (0.75 + 0.35 * np.sin(X * 0.17 + 1.0) * np.cos(Z * 0.13)) + 0.06
     for s, a in ((0.31, 0.35), (0.83, 0.16), (1.9, 0.05)):
         H += a * np.sin(X * s + 3 * np.sin(Z * s * 0.7)) * np.cos(Z * s * 1.1 + 2 * np.sin(X * s * 0.6))

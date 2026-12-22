@@ -7,6 +7,7 @@ import numpy as np
 STOF = Path(__file__).parent.parent / "gereedschap" / "polyhaven" / "stoffen"
 STAP = 0.03
 X0, X1, Z0, Z1 = -34.0, 34.0, -18.0, 27.0
+VLAK = 9.0                                                      # zo ver naar achteren is de grond vlak
 
 
 def glad(a, b, x):
@@ -15,7 +16,7 @@ def glad(a, b, x):
 
 
 def heuvel(x, z):
-    rand = glad(20, 34, np.abs(x)) * 2.2 + glad(9, 24, -z) * 5.0 + glad(18.5, 24, z) * 0.5
+    rand = glad(20, 34, np.abs(x)) * 2.2 + glad(VLAK, VLAK + 15, -z) * 5.0 + glad(18.5, 24, z) * 0.5
     return rand * (0.75 + 0.35 * np.sin(x * 0.17 + 1.0) * np.cos(z * 0.13))
 
 
@@ -51,6 +52,10 @@ def stempel(h, x, z, hoek, lang, breed, diep, rand=0.35):
 
 
 def maak(d, uit):
+    global VLAK, Z0
+    VLAK = d.get("vlak", 9.0)
+    Z0 = -9.0 - VLAK
+    straat = d.get("straat")                                    # x van, x tot, z van het eind
     rng = np.random.default_rng(24)
     nz, nx = int((Z1 - Z0) / STAP), int((X1 - X0) / STAP)
     vorm = (nz, nx)
@@ -61,6 +66,8 @@ def maak(d, uit):
 
     sneeuw = 0.02 + 0.055 * ruis(rng, vorm, 5.0) + 0.018 * ruis(rng, vorm, 0.9) + 0.006 * tegel("snow_02", vorm, 2.3)
     plein = glad(23.5, 18.5, np.abs(x)) * glad(-1.6, 0.2, z) * glad(18.0, 12.0, z) * d["keien"]
+    if straat:
+        plein = np.maximum(plein, glad(straat[0] - 0.4, straat[0] + 0.6, x) * glad(straat[1] + 0.4, straat[1] - 0.6, x) * glad(straat[2], straat[2] + 4, z) * (z < 1))
     slijt = 0.5 + 0.34 * ruis(rng, vorm, 2.6) + 0.10 * ruis(rng, vorm, 0.5)
     for p in d["deuren"]:                                      # voor de deuren is geveegd
         slijt += 0.75 * np.exp(-(((x - p[0]) / 1.0) ** 2 + ((z - p[2] - 0.8) / 1.5) ** 2))
@@ -108,12 +115,16 @@ def maak(d, uit):
         else:
             px, pz = rng.uniform(-23, 23), rng.uniform(0.5, 24 if not water else 6)
         hoek = rng.uniform(0, 2 * np.pi) if pz > 2 else rng.uniform(0.3, 2.8)
+        in_straat = straat is not None and _ % 3 == 0            # een deel loopt door de straat
+        if in_straat:
+            px, pz = rng.uniform(straat[0] + 0.4, straat[1] - 0.4), rng.uniform(straat[2], 3)
+            hoek = np.pi / 2 * (1 if rng.random() < 0.5 else -1) + rng.normal() * 0.12
         kind = rng.random() < 0.3
         for i in range(rng.integers(8, 46)):
             hoek += rng.normal() * 0.09
             pas = 0.24 if kind else 0.34
             px, pz = px + np.cos(hoek) * pas, pz + np.sin(hoek) * pas
-            if any((px - q[0]) ** 2 + (pz - q[1]) ** 2 < (q[2] * 0.9) ** 2 for q in d["hindernissen"]) or not droog(px, pz) or pz < 0.3:
+            if any((px - q[0]) ** 2 + (pz - q[1]) ** 2 < (q[2] * 0.9) ** 2 for q in d["hindernissen"]) or not droog(px, pz) or (pz < 0.3 and not (in_straat and straat[0] + 0.2 < px < straat[1] - 0.2)):
                 break
             s = 0.09 if i % 2 else -0.09
             stempel(sneeuw, px - np.sin(hoek) * s, pz + np.cos(hoek) * s, hoek, 0.10 if kind else 0.14, 0.05 if kind else 0.065, 0.035 + 0.02 * rng.random())

@@ -50,6 +50,10 @@ func _process(_d: float) -> bool:
 		_data["baan_recht"] = _dorp.baan_recht
 	if _dorp.thema in Dorp.OPEN_WATER:
 		_data["open_water"] = true
+	if Dorp.STRATEN.has(_dorp.thema):
+		var s: Array = Dorp.STRATEN[_dorp.thema]
+		_data["straat"] = [s[0].x, s[0].y, s[0].z]
+		_data["vlak"] = s[1]
 	_data["keien"] = _dorp.keien
 	_data["water"] = _dorp.water
 	_data["eilanden"] = Dorp.EILANDEN.get(_dorp.thema, []).map(func(e: Rect2) -> Array: return [e.position.x, e.position.y, e.size.x, e.size.y])

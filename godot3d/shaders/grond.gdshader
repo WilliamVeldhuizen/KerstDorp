@@ -7,6 +7,7 @@ shader_type spatial;
 uniform vec4 baan = vec4(0.0, 7.6, 8.0, 4.8);     // midden x, midden z, straal x, straal z (0 = geen)
 uniform float baan_recht = 0.0;                   // halve lengte van het rechte stuk
 uniform float keien = 1.0;
+uniform vec3 straat = vec3(0.0);                  // straat de diepte in: x van, x tot, z van het eind (0 = geen)
 varying vec3 wp;
 varying vec3 wn;
 
@@ -68,6 +69,7 @@ void fragment() {
 	c = mix(c, vec3(0.56, 0.59, 0.66), pad * 0.4);
 	// waar veel gelopen wordt is de sneeuw plat en vuil, en komen de keien erdoor
 	float plein = smoothstep(23.0, 18.0, abs(p.x)) * smoothstep(-1.5, 0.3, p.y) * smoothstep(17.0, 11.0, p.y) * keien;
+	if (straat.z < 0.0) plein = max(plein, smoothstep(straat.x - 0.4, straat.x + 0.6, p.x) * smoothstep(straat.y + 0.4, straat.y - 0.6, p.x) * smoothstep(straat.z, straat.z + 4.0, p.y) * step(p.y, 1.0));
 	float loop = ruw_(p * 0.5 + 11.0) * 1.08 + smoothstep(3.0, 0.5, p.y) * 0.12 + pad * 0.06;
 	c = mix(c, vec3(0.50, 0.50, 0.53), plein * smoothstep(0.40, 0.62, loop) * 0.55);
 	vec3 fk;

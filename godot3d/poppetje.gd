@@ -9,6 +9,8 @@ const Koppen := preload("res://koppen.gd")
 const HEUP := 0.79                         # hoogte van de heupen
 
 static var hindernissen: Array = []        # [Vector2 (x, z), straal]
+static var straat := Vector3.ZERO           # x van, x tot, z van het eind (z 0 = geen straat)
+const STRAAT_MOND := 6.6                  # hier komt de straat op het plein uit
 static var alle: Array = []
 static var plekken: Array = []             # [Vector3 waar je staat, Vector3 waar je naar kijkt]
 static var deuren: Array = []
@@ -553,9 +555,25 @@ func hand() -> Vector3:
 	return to_global(Vector3(0.25, 1.65, 0.15))
 
 
+## Loopt er een straat de diepte in, dan gaat iedereen die erin of eruit moet langs het begin ervan, niet door de huizen.
+func _tussendoel() -> Vector3:
+	if straat.z >= 0.0 or _in_straat(position) == _in_straat(_doel):
+		return _doel
+	var binnen := position if _in_straat(position) else _doel
+	var mond := Vector3(clampf(binnen.x, straat.x + 0.9, straat.y - 0.9), position.y, STRAAT_MOND + 0.4)
+	if not _in_straat(position) and absf(position.x - mond.x) < 0.6:
+		return _doel
+	return mond
+
+
+func _in_straat(p: Vector3) -> bool:
+	return p.z < STRAAT_MOND and p.x > straat.x - 0.4 and p.x < straat.y + 1.4
+
+
 func _speel(delta: float) -> void:
 	_fase += delta * 1.6
-	var d := _doel - position
+	var heen := _tussendoel()
+	var d := heen - position
 	d.y = 0
 	if d.length() > 0.1:
 		var r := d.normalized()
@@ -565,7 +583,9 @@ func _speel(delta: float) -> void:
 		var oud := d.length()
 		position += r * stap
 		position.z = minf(position.z, _kaderand(position))
-		if (_doel - position).length() > oud - stap * 0.3:
+		if straat.z < 0.0 and position.z < STRAAT_MOND - 0.4 and absf(position.x - straat.x) < 1.2:      # niet tegen de gevels op
+			position.x = maxf(position.x, straat.x + 0.25)
+		if (heen - position).length() > oud - stap * 0.3:
 			_vast += delta
 		_gang = move_toward(_gang, 1.0 if gebaar != "duw" else 0.29, delta * 4.0)
 		_fase += delta * snelheid * _loop_tempo * 4.2 / maat

@@ -46,7 +46,10 @@ const BANEN := {                                 # sleebaan: midden x, z, straal
 	"victoriaans": [Vector4(0.0, 8.8, 4.8, 4.6), 7.0],
 	"peperkoek": [Vector4(-12.2, 7.0, 6.4, 4.7), 0.0],
 	"noordpool": [Vector4(-1.4, 6.4, 4.0, 3.4), 3.2],
-	"jaarsveld": [Vector4(3.5, -2.0, 6.5, 7.0), 0.0],         # door de Kerkstraat, om het hoekhuis heen
+	"jaarsveld": [Vector4(6.0, 0.0, 4.6, 7.2), 3.8],          # door de Kerkstraat, om het verenigingsgebouw heen
+}
+const STRATEN := {                              # een straat de diepte in: x van, x tot, z van het eind; en tot waar de grond vlak is
+	"jaarsveld": [Vector3(-5.2, 0.6, -32.0), 30.0],
 }
 const OPEN_WATER := ["scandinavisch"]            # hier ligt er geen ijs in de haven
 const WAREN := [                                 # wat er op een kraam ligt: kleur van het zeil, kleuren van de waar
@@ -123,6 +126,7 @@ func _ready() -> void:
 	Poppetje.plekken = []
 	Poppetje.deuren = []
 	Poppetje.alle = []
+	Poppetje.straat = STRATEN[thema][0] if STRATEN.has(thema) else Vector3.ZERO
 	Poppetje.slee = Vector3(-100, 0, 0)
 	_verhaal = Verhaal.new()
 	_verhaal.dorp = self
@@ -133,6 +137,7 @@ func _ready() -> void:
 		baan = Vector4.ZERO
 		keien = 0.0
 		water = 0.35
+	Plein.vlak = STRATEN[thema][1] if STRATEN.has(thema) else 9.0
 	if BANEN.has(thema):
 		baan = BANEN[thema][0]
 		baan_recht = BANEN[thema][1]
@@ -366,6 +371,8 @@ func _maak_grond() -> void:
 	mat.set_shader_parameter("baan", baan)
 	mat.set_shader_parameter("baan_recht", baan_recht)
 	mat.set_shader_parameter("keien", keien)
+	if STRATEN.has(thema):
+		mat.set_shader_parameter("straat", STRATEN[thema][0])
 	mi.material_override = mat
 	mi.position.y = -water
 	_grond_mat = mat
@@ -1031,48 +1038,57 @@ func _bouw_avercamp() -> void:
 	_schaatsers(14, Vector3(-1.5, -0.3, 11.6), 14.0, 2.7)
 
 
-## De Kerkstraat in Jaarsveld, vanaf de Lekdijk: de straat loopt de diepte in, met rechts het gele hoekhuis en de kerk.
+## De Kerkstraat in Jaarsveld, vanaf de Lekdijk, in de volgorde van het echt: links de lange rij huizen de diepte in, rechts het
+## gele verenigingsgebouw met zijn zaal, dan de kerk en dan de School met den Bijbel. Dieptes zijn ongeveer gehalveerd.
 func _bouw_jaarsveld() -> void:
-	var op := func(x: float, z: float, graden: float) -> Node3D: return _plek(x, z, graden, Plein.heuvel(x, z) * 0.8)
-	# straatwand links, met de topgevels naar de straat
-	Jaarsveld.dorpshuis(_plek(-5.5, 2.4, 90), {"breedte": 5.2, "pleister": true, "zij": -1, "sneeuw": 0.62, "deur": Color(0.10, 0.20, 0.30), "zaad": 2}, _uit)
-	Jaarsveld.dorpshuis(_plek(-5.4, -3.0, 90), {"breedte": 4.2, "pleister": true, "muur": Color(0.74, 0.70, 0.62), "dak": Color(0.30, 0.22, 0.19), "boven": 1, "luik": Color(0.12, 0.27, 0.19), "zaad": 3}, _uit)
-	Huis.laag(_plek(-5.5, -7.5, 90), {"breedte": 6.0, "hoogte": 3.0, "muur": Color(0.44, 0.27, 0.20), "lampjes": false, "deur": Color(0.14, 0.27, 0.20), "luik": Color(0.13, 0.28, 0.19), "zaad": 5}, _uit)
-	Jaarsveld.dorpshuis(op.call(-5.3, -13.8, 90), {"breedte": 4.6, "hoogte": 3.6, "muur": Color(0.50, 0.30, 0.22), "boven": 1, "zaad": 7}, _uit)
-	# rechts het gele hoekhuis, verderop nog een huis en het eind van de straat
-	Jaarsveld.dorpshuis(_plek(0.8, 1.4), {"breedte": 5.4, "diep": 6.8, "hoogte": 3.1, "nok": 6.0, "muur": Color(0.88, 0.66, 0.42), "dak": Color(0.25, 0.25, 0.28), "zonder_deur": true, "zij": -1, "sneeuw": 0.8, "zaad": 11}, _uit)
-	Jaarsveld.dorpshuis(op.call(-0.4, -19.2, -90), {"breedte": 5.0, "diep": 6.0, "muur": Color(0.48, 0.28, 0.21), "zij": 1, "zaad": 13}, _uit)
-	Huis.laag(op.call(-6.4, -21.0, 0), {"breedte": 6.4, "muur": Color(0.58, 0.52, 0.42), "pleister": true, "lampjes": false, "zaad": 17}, _uit)
-	_wijzers = Jaarsveld.kerk(op.call(7.6, -11.4, 0), _uit)
-	Jaarsveld.dijkhuis(_plek(-23.4, -0.6, 5), _uit)
-	Huis.laag(_plek(20.4, -1.8, -16), {"breedte": 6.6, "muur": Color(0.60, 0.50, 0.35), "lampjes": false, "deur": Color(0.35, 0.12, 0.10), "zaad": 19}, _uit)
-	_achterrij([[-19.5, -11.0, "laag", Color(0.50, 0.38, 0.28)], [-28.0, -8.5, "laag", Color(0.45, 0.27, 0.20)]])
-	for h: Array in [[-11.6, 1.1, 1.7], [-6.9, 1.0, 1.6], [-9.0, 0.0, 3.4], [-9.0, -4.8, 3.2], [3.5, -0.4, 2.6], [3.5, -3.4, 2.6], [9.7, -13.0, 3.0]]:
+	var rij := func(z: float) -> Node3D: return _plek(-5.4, z, 90, Plein.heuvel(-6.0, z - 3.0) * 0.8)
+	Jaarsveld.dorpshuis(rij.call(6.0), {"breedte": 5.0, "pleister": true, "zij": -1, "sneeuw": 0.6, "boven": 1, "deur": Color(0.10, 0.20, 0.30), "zaad": 2}, _uit)
+	Jaarsveld.dorpshuis(rij.call(0.9), {"breedte": 4.2, "nok": 6.0, "pleister": true, "muur": Color(0.76, 0.73, 0.66), "dak": Color(0.28, 0.25, 0.24), "boven": 1, "zaad": 3}, _uit)
+	Jaarsveld.dorpshuis(rij.call(-3.4), {"breedte": 4.6, "muur": Color(0.44, 0.27, 0.20), "dak": Color(0.30, 0.20, 0.16), "boven": 1, "luik": Color(0.12, 0.27, 0.19), "zaad": 4}, _uit)
+	Jaarsveld.lijsthuis(rij.call(-8.2), {"breedte": 6.2, "pleister": true, "zaad": 5}, _uit)
+	Huis.laag(rij.call(-14.7), {"breedte": 5.0, "muur": Color(0.48, 0.29, 0.21), "lampjes": false, "deur": Color(0.14, 0.27, 0.20), "luik": Color(0.13, 0.28, 0.19), "zaad": 6}, _uit)
+	Huis.laag(rij.call(-20.0), {"breedte": 5.0, "muur": Color(0.74, 0.70, 0.62), "pleister": true, "lampjes": false, "deur": Color(0.35, 0.12, 0.10), "luik": Color(0.13, 0.22, 0.32), "zaad": 7}, _uit)
+	Jaarsveld.lijsthuis(rij.call(-26.0), {"breedte": 5.4, "muur": Color(0.50, 0.30, 0.22), "zaad": 8}, _uit)
+	Huis.laag(rij.call(-31.8), {"breedte": 6.0, "muur": Color(0.52, 0.32, 0.23), "lampjes": false, "zaad": 9}, _uit)
+	var geel := Color(0.88, 0.66, 0.42)
+	Jaarsveld.dorpshuis(_plek(0.9, 4.0), {"breedte": 5.2, "diep": 7.0, "hoogte": 3.1, "nok": 5.9, "muur": geel, "dak": Color(0.25, 0.25, 0.28), "zonder_deur": true, "zij": -1, "sneeuw": 0.8, "zaad": 11}, _uit)
+	Jaarsveld.zaal(_plek(6.1, 1.2), 5.2, geel, _uit)
+	_wijzers = Jaarsveld.kerk(_plek(2.7, -15.8), _uit)
+	Jaarsveld.school(_plek(14.9, -9.2, -8), _uit)
+	Jaarsveld.dorpshuis(_plek(0.9, -30.5, -90, 0.2), {"breedte": 5.0, "diep": 6.0, "muur": Color(0.48, 0.28, 0.21), "zij": 1, "zaad": 13}, _uit)
+	Huis.laag(_plek(-5.4, -39.0, 0, 2.6), {"breedte": 6.4, "muur": Color(0.58, 0.52, 0.42), "pleister": true, "lampjes": false, "zaad": 17}, _uit)
+	_achterrij([[-21.5, -7.5, "laag", Color(0.45, 0.27, 0.20)], [-24.0, -17.0, "laag", Color(0.62, 0.56, 0.46)], [-31.0, -9.0, "laag", Color(0.50, 0.30, 0.22)]])
+	for h: Array in [[2.0, 3.0, 1.5], [-11.4, 3.6, 2.8], [-9.2, 3.4, 2.9], [-7.8, 3.5, 2.8], [3.5, 1.6, 2.8], [3.5, -0.6, 2.6], [8.6, -1.5, 2.9], [6.6, -1.5, 2.9], [17.6, -11.4, 2.9], [22.6, -10.6, 3.0]]:
 		_hinder(h[0], h[1], h[2])
 	var b := Bouwer.new()
-	Streken.haag(b, Vector3(-13.6, 0, 3.9), Vector3(-6.4, 0, 3.9))        # tuintje van het eerste huis
-	Streken.haag(b, Vector3(-14.4, 0, -0.6), Vector3(-14.4, 0, 3.6))
-	Streken.parkhek(b, [Vector3(12.4, 0, -7.6), Vector3(20.0, 0, -7.6)])  # kerkhof
+	Streken.haag(b, Vector3(-13.2, 0, 7.2), Vector3(-6.2, 0, 7.2))         # tuintje van het eerste huis
+	Streken.parkhek(b, [Vector3(15.6, 0, -5.8), Vector3(19.6, 0, -5.3)])
+	Streken.parkhek(b, [Vector3(21.6, 0, -5.0), Vector3(25.6, 0, -4.4)])     # hek van de school
+	Streken.haag(b, Vector3(0.9, 0, -20.0), Vector3(0.9, 0, -28.0))         # langs het schoolplein aan de straat
 	b.klaar(self)
 	for x: float in [-12.4, -10.4, -8.4, -6.8]:
-		_hinder(x, 3.9, 0.8)
+		_hinder(x, 7.2, 0.7)
 	Jaarsveld.dijk(self, -3.0, 13.9, _uit, _rng)
-	for z: float in [-2.6, -8.4]:                                          # lichtjes boven de straat
-		Huis.slinger(_uit, self, Vector3(-5.4, 4.3, z), Vector3(0.9 if z > -5.0 else -0.2, 4.3, z), 0.5, 0.33, Color(1.0, 0.76, 0.40))
-	for z: float in [1.6, -3.4, -7.6, -11.4]:
-		_kijkplek(-4.1, z, -6.0, z - 0.5)
-	var plein := Rect2(-19.0, 0.6, 39.5, 12.2)
-	_plein(false, {                                            # de slee rijdt om het hoekhuis, het plein ligt voor de kerk en onder aan de dijk
-		"boom": [16.6, 3.2, 9.0], "kramen": [[-17.0, 6.2, 20.0, 2], [14.8, 8.0, -14.0, 0], [19.4, 9.2, -40.0, 1]], "bij": 1,
-		"orgel": [-16.0, 11.0, 48.0], "pomp": [-8.6, 7.0], "vijver": [], "kaal": [[-14.9, -2.6], [21.6, -6.4], [13.6, -6.0], [-20.6, 7.4], [21.4, 5.2]],
-		"sparren": [[12.9, -3.6, 2.4], [-13.9, 1.4, 2.4], [-17.9, 2.0, 2.0], [-24.0, 3.2, 3.4]],
-		"palen": [[-4.8, 3.6], [-4.8, -5.4], [11.6, 1.6], [7.6, 7.6], [-7.0, 8.8], [12.2, 12.2]], "slingers": [2],
-		"spul": [["bank", 13.0, 1.0], ["bank", -11.4, 5.4], ["kruiwagen", -16.8, 1.6], ["mand", -14.4, 7.2], ["ton", 21.0, 7.2]],
-		"koor": [10.8, 4.6], "gebied": plein, "kinderen": [1.6, 11.2], "gevecht": [1.6, 10.8], "praat": [3.4, 8.2], "pop": [-9.4, 10.6],
-		"sneeuwpop": [[8.4, 11.6, -8.0]],
+	for z: float in [1.6, -5.2, -10.8, -17.0, -23.0]:                       # lichtjes boven de straat, van gevel tot gevel of paal
+		Huis.slinger(_uit, self, Vector3(-5.3, 4.2, z), Vector3(0.9 if z > -3.0 or z < -11.0 else 0.6, 4.2, z), 0.5, 0.33, Color(1.0, 0.76, 0.40))
+	for z: float in [-5.2, -10.8, -17.0, -23.0]:                             # lantaarns langs de straat dragen de slingers
+		var lp := _plek(0.7, z)
+		lantaarns.append(lp)
+		Plein.lantaarn(lp, false)
+	for z: float in [4.0, -2.0, -7.0, -12.0, -18.0]:
+		_kijkplek(-4.2, z, -6.0, z - 0.5)
+	_plein(false, {                                            # de slee rijdt door de straat en om het verenigingsgebouw heen
+		"boom": [-17.0, 5.0, 9.0], "kramen": [[18.0, 6.2, -14.0, 0], [21.6, 1.6, -30.0, 1], [-15.0, 11.2, 28.0, 2]], "bij": 0,
+		"orgel": [13.4, 11.2, -26.0], "pomp": [-8.6, 9.2], "vijver": [], "kaal": [[9.4, -11.4], [12.6, -11.8], [-14.6, -3.4], [-19.2, -1.6], [22.8, 5.4]],
+		"sparren": [[16.8, -0.4, 2.4], [-13.9, 0.6, 2.2], [-22.6, 1.0, 3.2]],
+		"palen": [[-4.7, 7.6], [15.8, 8.9], [-4.7, -4.6], [7.4, 9.0], [-11.4, 9.4], [-4.7, -14.0]], "slingers": [4],
+		"spul": [["bank", -10.6, 8.2], ["houtstapel", -13.7, 4.4], ["kruiwagen", -13.4, 2.4], ["mand", -12.7, 11.6], ["ton", 20.6, 5.6]],
+		"koor": [8.8, 3.0], "gebied": Rect2(-19.5, 1.0, 40.5, 11.8), "kinderen": [1.6, 10.8], "gevecht": [1.6, 10.6], "praat": [3.6, 9.6], "pop": [-7.4, 11.6],
+		"sneeuwpop": [[9.9, 11.4, -12.0]],
 	})
 	var tel: int = _verhaal.wandelaars.size()
-	_wandelaars(2, Rect2(-5.0, -12.0, 1.7, 14.0))              # deze twee blijven in de straat en doen niet mee in de verhalen
+	_wandelaars(2, Rect2(-5.0, -20.0, 1.5, 26.0))              # deze vier blijven in de straat en doen niet mee in de verhalen
+	_wandelaars(2, Rect2(-5.0, -19.0, 1.4, 25.0))
 	_verhaal.wandelaars.resize(tel)
 	var paal := _plek(6.4, 15.0, 0, 0.6)                      # de grote lantaarn boven aan de dijk
 	paal.scale = Vector3.ONE * 1.35
