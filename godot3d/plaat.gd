@@ -37,7 +37,7 @@ func maak(d: Node3D) -> void:
 		var m := g.material_override as ShaderMaterial
 		if m and m.shader.resource_path.ends_with("ijs.gdshader") and not dorp.licht:
 			_ijs = g.global_position.y
-			if dorp.thema != "giethoorn":
+			if not dorp.EILANDEN.has(dorp.thema):
 				_ijs_vorm = Vector4(g.global_position.x, g.global_position.z, g.global_basis.x.length(), g.global_basis.z.length())
 	_decor = dorp.stilstaand()                   # voordat het vlak er zelf bij staat
 	_mat = ShaderMaterial.new()
@@ -45,6 +45,7 @@ func maak(d: Node3D) -> void:
 	for wat: Array in [["l_maan", "maan.jpg"], ["l_ramen", "ramen.jpg"], ["l_lantaarns", "lantaarns.jpg"], ["l_lampjes", "lampjes.jpg"], ["normaal", "normaal.jpg"], ["diepte", "diepte.png"]]:
 		_mat.set_shader_parameter(wat[0], ImageTexture.create_from_image(Image.load_from_file(pad(dorp.thema).path_join(wat[1]))))
 	_mat.set_shader_parameter("maan_plek", dorp.MAAN)
+	_mat.set_shader_parameter("noorderlicht", 1.0 if dorp.thema in dorp.NOORDERLICHT else 0.0)
 	_mat.render_priority = -100
 	_vlak = MeshInstance3D.new()
 	_vlak.mesh = QuadMesh.new()

@@ -6,11 +6,13 @@ const Bouwer := preload("res://bouwer.gd")
 const Huis := preload("res://huis.gd")
 const Gebouwen := preload("res://gebouwen.gd")
 const Plein := preload("res://plein.gd")
+const Streken := preload("res://streken.gd")
 const Poppetje := preload("res://poppetje.gd")
 const Verhaal := preload("res://verhaal.gd")
 const Koppen := preload("res://koppen.gd")
 const Plaat := preload("res://plaat.gd")
 const KOP_PLEK := Vector3(0, 0.95, 0.72)        # waar de paardenkop op het lijf staat
+const GEWEI_PLEK := Vector3(0, 2.45, 1.30)
 const KOP_MAAT := 4.0
 const KOP_KANTEL := 0.25
 const MAAN := Vector3(0.09, 0.062, -0.994)       # waar de maan aan de lucht staat
@@ -20,7 +22,20 @@ const DORPEN := [
 	["giethoorn", "Giethoorn"],
 	["alpen", "Alpendorp"],
 	["breestraat", "De Breestraat, Beverwijk"],
+	["kerstmarkt", "Kerstmarkt bij de kathedraal"],
+	["lapland", "Lapland"],
+	["victoriaans", "Victoriaans Engeland"],
+	["peperkoek", "Peperkoekdorp"],
+	["noordpool", "De Noordpool"],
+	["scandinavisch", "Noors vissersdorp"],
+	["avercamp", "IJspret van Avercamp"],
 ]
+
+const EILANDEN := {                              # dorpen aan het water: het land, de rest is ijs
+	"giethoorn": [Rect2(-44, -16, 34.4, 23.0), Rect2(-6.2, -16, 14.8, 23.0), Rect2(12.0, -16, 32.0, 23.0), Rect2(-44, 15.6, 88, 24)],
+	"avercamp": [Rect2(-44, -16, 88, 21.8), Rect2(-44, 15.6, 88, 24)],
+}
+const NOORDERLICHT := ["lapland", "noordpool", "scandinavisch"]
 
 const STANDPUNTEN := [                           # van, naar, beeldhoek
 	[Vector3(0, 15.0, 41.0), Vector3(0, 6.3, 3.0), 36.0],
@@ -50,7 +65,7 @@ var keien := 1.0                                 # hoeveel keien er door de snee
 var water := 0.0                                 # hoeveel lager het water ligt (Giethoorn)
 var _grond_mat: ShaderMaterial
 var _camera_doel := Vector3.ZERO
-var _uit := {"ramen": [], "deuren": [], "lampjes": [], "schoorstenen": [], "gevels": [], "vuur": [], "rook": []}
+var _uit := {"ramen": [], "deuren": [], "lampjes": [], "schoorstenen": [], "gevels": [], "vuur": [], "rook": [], "draai": [], "knik": []}
 var _wieken: Node3D
 var _wijzers := {}
 var _kruk: Node3D
@@ -88,7 +103,7 @@ func _ready() -> void:
 	_verhaal.eerst = eerste_scene
 	_verhaal.regie = regie
 	_koppel_verhaal()
-	if thema == "giethoorn":
+	if EILANDEN.has(thema):
 		baan = Vector4.ZERO
 		keien = 0.0
 		water = 0.35
@@ -140,6 +155,11 @@ func _process(delta: float) -> void:
 		var nu := Time.get_time_dict_from_system()
 		_wijzers["minuut"].rotation.z = -TAU * float(nu["minute"]) / 60.0
 		_wijzers["uur"].rotation.z = -TAU * (float(int(nu["hour"]) % 12) + float(nu["minute"]) / 60.0) / 12.0
+	for d: Array in _uit["draai"]:
+		(d[0] as Node3D).rotation.y += float(d[1]) * delta * tempo
+	for i in _uit["knik"].size():                              # grazende en kijkende rendieren
+		var kop: Node3D = _uit["knik"][i]
+		kop.rotation = Vector3(0.18 + 0.75 * smoothstep(0.35, 0.8, sin(_klok * 0.16 + i * 2.1)), 0.35 * sin(_klok * 0.23 + i * 1.7), 0)
 	for l: OmniLight3D in _uit["vuur"]:
 		l.light_energy = float(l.get_meta("energie")) * (0.9 + 0.08 * sin(_klok * 5.0) + 0.06 * sin(_klok * 13.0))
 	_ramen(delta)
@@ -220,6 +240,7 @@ func _maak_omgeving() -> void:
 	var lucht_mat := ShaderMaterial.new()
 	lucht_mat.shader = preload("res://shaders/lucht.gdshader")
 	lucht_mat.set_shader_parameter("maan_plek", MAAN)
+	lucht_mat.set_shader_parameter("noorderlicht", 1.0 if thema in NOORDERLICHT else 0.0)
 	var lucht := Sky.new()
 	lucht.sky_material = lucht_mat
 	env = Environment.new()
@@ -373,6 +394,18 @@ func _achterrij(lijst: Array) -> void:
 			"chalet":
 				plan["breedte"] = 6.4
 				Gebouwen.chalet(n, {"breedte": 6.4, "hout": a[3], "zaad": 200 + i}, _uit)
+			"vakwerk":
+				Streken.vakwerk(n, {"breedte": 5.0, "verdiepingen": 1, "muur": a[3], "zaad": 200 + i}, _uit)
+			"blokhut":
+				Streken.blokhut(n, {"breedte": 5.6, "hout": a[3], "zaad": 200 + i}, _uit)
+			"rij":
+				Streken.rijtjeshuis(n, {"breedte": 5.4, "muur": a[3], "zaad": 200 + i}, _uit)
+			"peperkoek":
+				Streken.peperkoek(n, {"breedte": 4.6, "koek": a[3], "zaad": 200 + i}, _uit)
+			"elf":
+				Streken.elfenhuis(n, {"dak": a[3], "zaad": 200 + i}, _uit)
+			"hout":
+				Streken.houten_huis(n, {"breedte": 5.6, "muur": a[3], "zaad": 200 + i}, _uit)
 			_:
 				Huis.pand(n, plan, _uit)
 		i += 1
@@ -428,11 +461,9 @@ func _bouw_breestraat() -> void:
 	_plein(true, false)
 
 
-## Giethoorn: drie eilanden met boerderijen, bevroren grachten, houten bruggen en punters.
-func _bouw_giethoorn() -> void:
-	var eilanden := [Rect2(-44, -16, 34.4, 23.0), Rect2(-6.2, -16, 14.8, 23.0), Rect2(12.0, -16, 32.0, 23.0), Rect2(-44, 15.6, 88, 24)]
-	var b := Bouwer.new()
-	for e: Rect2 in eilanden:
+## Het land van een dorp aan het water, met beschoeiing langs de randen.
+func _eilanden(b: Bouwer) -> void:
+	for e: Rect2 in EILANDEN[thema]:
 		var mi := MeshInstance3D.new()
 		var v := PlaneMesh.new()
 		v.size = e.size
@@ -449,15 +480,9 @@ func _bouw_giethoorn() -> void:
 			for k in [1, 3]:
 				if absf(hoeken[k].x) < 40:
 					Gebouwen.wal(b, Vector3(hoeken[k].x, y, -8), Vector3(hoeken[k].x, y, e.end.y), _rng)
-	for h: Array in [[-22.0, 6.4, -17.5, 6.4], [-15.0, 6.4, -10.4, 6.4], [17.5, 6.4, 23.0, 6.4], [-10.0, -1.5, -10.0, 2.6], [12.4, -1.5, 12.4, 2.6]]:
-		Gebouwen.hek(b, Vector3(h[0], 0, h[1]), Vector3(h[2], 0, h[3]))
-	for i in 60:                                               # rietpluimen langs de oever vooraan
-		var rx := _rng.randf_range(-21, 21)
-		var hoog := _rng.randf_range(0.6, 1.1)
-		if absf(rx) > 7.0:
-			b.balk(Vector3(rx, 0, 15.5), Vector3(rx + _rng.randf_range(-0.2, 0.2), hoog, 15.5), 0.018, [Color(0.48, 0.38, 0.22), 0, false])
-			b.bol(0.05, Vector3(rx, hoog, 15.5), [Color(0.35, 0.22, 0.13), 0, false], Vector3(0.7, 2.6, 0.7))
-	b.klaar(self)
+
+
+func _ijsvlakte() -> void:
 	var ijs := MeshInstance3D.new()
 	var plaat := PlaneMesh.new()
 	plaat.size = Vector2(90, 34)
@@ -467,6 +492,22 @@ func _bouw_giethoorn() -> void:
 	im.shader = preload("res://shaders/ijs.gdshader")
 	ijs.material_override = im
 	add_child(ijs)
+
+
+## Giethoorn: drie eilanden met boerderijen, bevroren grachten, houten bruggen en punters.
+func _bouw_giethoorn() -> void:
+	var b := Bouwer.new()
+	_eilanden(b)
+	for h: Array in [[-22.0, 6.4, -17.5, 6.4], [-15.0, 6.4, -10.4, 6.4], [17.5, 6.4, 23.0, 6.4], [-10.0, -1.5, -10.0, 2.6], [12.4, -1.5, 12.4, 2.6]]:
+		Gebouwen.hek(b, Vector3(h[0], 0, h[1]), Vector3(h[2], 0, h[3]))
+	for i in 60:                                               # rietpluimen langs de oever vooraan
+		var rx := _rng.randf_range(-21, 21)
+		var hoog := _rng.randf_range(0.6, 1.1)
+		if absf(rx) > 7.0:
+			b.balk(Vector3(rx, 0, 15.5), Vector3(rx + _rng.randf_range(-0.2, 0.2), hoog, 15.5), 0.018, [Color(0.48, 0.38, 0.22), 0, false])
+			b.bol(0.05, Vector3(rx, hoog, 15.5), [Color(0.35, 0.22, 0.13), 0, false], Vector3(0.7, 2.6, 0.7))
+	b.klaar(self)
+	_ijsvlakte()
 	Gebouwen.boerderij(_plek(-21.6, 0.4, 16), {"breedte": 7.6, "zaad": 1}, _uit)
 	Gebouwen.boerderij(_plek(-5.2, -1.0), {"breedte": 7.4, "muur": Color(0.55, 0.42, 0.30), "zaad": 2}, _uit)
 	Huis.laag(_plek(3.0, -1.6), {"breedte": 5.0, "hoogte": 2.3, "muur": Color(0.50, 0.33, 0.23), "riet": true, "lampjes": false, "deur": Color(0.13, 0.28, 0.19), "luik": Color(0.13, 0.29, 0.19), "zaad": 5}, _uit)
@@ -516,8 +557,262 @@ func _bouw_giethoorn() -> void:
 		_pop("kijk", Vector3(x, 1.33, 5.2), Vector3(x + 1.5, 0, 14), _kleding(int(x) + 11))
 
 
-## Het plein van Hollands, Alpen en Breestraat: boom met sleebaan, kramen of huisjes, koor en sneeuwpret.
-func _plein(huisjes: bool, vijver: bool) -> void:
+## Kerstmarkt: vakwerkhuizen rond een kathedraal, met een draaimolen en een kerstpiramide.
+func _bouw_kerstmarkt() -> void:
+	Streken.vakwerk(_plek(-24.6, 2.6, 24), {"breedte": 5.0, "muur": Color(0.70, 0.55, 0.36), "zaad": 1}, _uit)
+	Streken.vakwerk(_plek(-19.2, 0.0, 11), {"breedte": 5.4, "muur": Color(0.78, 0.71, 0.56), "winkel": Color(0.50, 0.12, 0.09), "zaad": 2}, _uit)
+	Streken.vakwerk(_plek(-13.4, -1.2, 4), {"breedte": 5.0, "muur": Color(0.66, 0.36, 0.24), "dak": Color(0.36, 0.17, 0.12), "zaad": 3}, _uit)
+	Streken.vakwerk(_plek(-8.0, -1.6, 1), {"breedte": 5.6, "muur": Color(0.76, 0.62, 0.36), "hout": Color(0.30, 0.10, 0.06), "winkel": Color(0.14, 0.30, 0.20), "zaad": 4}, _uit)
+	Streken.vakwerk(_plek(-2.0, -1.7), {"breedte": 4.8, "muur": Color(0.78, 0.74, 0.64), "zaad": 5}, _uit)
+	_wijzers = Streken.kathedraal(_plek(3.7, -2.4, -2), _uit)
+	Streken.vakwerk(_plek(13.9, -1.0, -7), {"breedte": 5.0, "muur": Color(0.62, 0.44, 0.30), "winkel": Color(0.18, 0.26, 0.42), "zaad": 6}, _uit)
+	Streken.vakwerk(_plek(19.2, 0.0, -16), {"breedte": 5.2, "muur": Color(0.78, 0.70, 0.52), "hout": Color(0.14, 0.17, 0.13), "zaad": 7}, _uit)
+	Streken.vakwerk(_plek(24.4, 2.6, -30), {"breedte": 5.0, "muur": Color(0.68, 0.40, 0.28), "zaad": 8}, _uit)
+	_achterrij([[-22.0, -9.0, "vakwerk", Color(0.62, 0.46, 0.32)], [-14.5, -11.5, "vakwerk", Color(0.70, 0.62, 0.48)], [-6.0, -12.5, "vakwerk", Color(0.60, 0.34, 0.24)], [16.0, -12.0, "vakwerk", Color(0.70, 0.60, 0.44)], [22.5, -9.5, "vakwerk", Color(0.62, 0.42, 0.30)]])
+	Streken.draaimolen(_plek(14.4, 12.0), _uit)
+	_hinder(14.4, 12.0, 3.3)
+	Streken.piramide(_plek(-14.2, 14.2), _uit)
+	_hinder(-14.2, 14.2, 2.1)
+	for p: Array in [[11.0, 13.6, 14.4, 12.0], [11.4, 9.9, 14.4, 12.0], [14.6, 8.2, 14.4, 12.0], [-11.6, 14.8, -14.2, 14.2], [-12.6, 16.6, -14.2, 14.2]]:
+		_kijkplek(p[0], p[1], p[2], p[3])
+	_plein(true, false, {"extra": false, "orgel": false})
+
+
+## Lapland: blokhutten en een houten kapel onder het noorderlicht, met een iglo en rendieren.
+func _bouw_lapland() -> void:
+	Streken.blokhut(_plek(-24.2, 3.2, 28), {"breedte": 6.0, "zaad": 1}, _uit)
+	Streken.blokhut(_plek(-16.8, -0.3, 11), {"breedte": 6.2, "hout": Color(0.50, 0.31, 0.17), "deur": Color(0.14, 0.27, 0.32), "zaad": 2}, _uit)
+	Streken.blokhut(_plek(-9.2, -1.6, 3), {"breedte": 5.6, "zaad": 3}, _uit)
+	Streken.blokhut(_plek(2.2, -1.8, -2), {"breedte": 5.6, "hout": Color(0.40, 0.25, 0.14), "deur": Color(0.14, 0.30, 0.18), "zaad": 4}, _uit)
+	Streken.staafkerk(_plek(9.0, -1.8, -6), {"hout": Color(0.42, 0.26, 0.14), "zaad": 5}, _uit)
+	Streken.blokhut(_plek(18.0, 0.2, -18), {"breedte": 6.0, "hout": Color(0.47, 0.29, 0.16), "zaad": 6}, _uit)
+	Streken.blokhut(_plek(24.0, 4.4, -36), {"breedte": 5.6, "zaad": 7}, _uit)
+	_achterrij([[-20.0, -10.0, "blokhut", Color(0.38, 0.24, 0.14)], [-4.0, -12.0, "blokhut", Color(0.42, 0.26, 0.15)], [19.0, -11.0, "blokhut", Color(0.38, 0.24, 0.14)]])
+	Streken.iglo(_plek(14.4, 11.6, -24), _uit)
+	_hinder(14.4, 11.6, 2.4)
+	_hinder(13.4, 13.8, 1.0)
+	_rendierwei()
+	for p: Array in [[10.6, 13.6, 14.0, 12.4], [11.4, 10.4, 14.4, 11.6], [-10.4, 13.0, -14.6, 13.6], [-11.2, 16.4, -14.6, 13.6]]:
+		_kijkplek(p[0], p[1], p[2], p[3])
+	_plein(true, false, {"extra": false, "orgel": false, "pomp": false, "kramen": [0, 2, 3]})
+
+
+## Omheinde wei linksvoor met rendieren.
+func _rendierwei() -> void:
+	var b := Bouwer.new()
+	var m := Vector3(-14.8, 0, 13.8)
+	var ring := []
+	for i in 11:
+		var a := i * TAU / 10 + 0.2
+		ring.append(m + Vector3(cos(a) * 3.3, 0, sin(a) * 2.3))
+	Streken.stamhek(b, ring)
+	b.klaar(self)
+	for r: Array in [[-1.5, 0.5, 60.0, false], [0.3, -0.7, -40.0, thema == "noordpool"], [1.4, 0.8, 130.0, false]]:
+		var n := _plek(m.x + float(r[0]), m.z + float(r[1]), r[2])
+		n.set_meta("live", true)
+		Streken.rendier(n, _uit, r[3])
+	for x: float in [-1.7, 0.0, 1.7]:
+		_hinder(m.x + x, m.z, 2.5)
+
+
+## Victoriaans Engeland: rijtjeshuizen met erkers, winkels, een muziektent en een rode brievenbus.
+func _bouw_victoriaans() -> void:
+	Streken.rijtjeshuis(_plek(-25.0, 2.6, 22), {"breedte": 5.4, "zaad": 1}, _uit)
+	Streken.rijtjeshuis(_plek(-19.6, 0.2, 9), {"breedte": 5.4, "muur": Color(0.72, 0.67, 0.57), "pleister": true, "deur": Color(0.45, 0.08, 0.06), "links": false, "zaad": 2}, _uit)
+	Gebouwen.winkelpand(_plek(-14.0, -0.8, 4), {"breedte": 5.0, "muur": Color(0.46, 0.25, 0.17), "pui": Color(0.09, 0.24, 0.16), "zaad": 23}, _uit)
+	Gebouwen.winkelpand(_plek(-8.9, -1.1, 1), {"breedte": 4.8, "muur": Color(0.50, 0.28, 0.19), "pui": Color(0.36, 0.08, 0.06), "zaad": 24}, _uit)
+	_wijzers = Streken.engelse_kerk(_plek(-6.6, -11.0), _uit)
+	Streken.rijtjeshuis(_plek(-3.9, -1.2), {"breedte": 5.2, "muur": Color(0.40, 0.21, 0.15), "zaad": 5}, _uit)
+	Streken.rijtjeshuis(_plek(1.5, -1.2), {"breedte": 5.2, "muur": Color(0.70, 0.65, 0.56), "pleister": true, "links": false, "deur": Color(0.12, 0.20, 0.36), "zaad": 6}, _uit)
+	Gebouwen.winkelpand(_plek(6.9, -1.1, -2), {"breedte": 5.2, "muur": Color(0.44, 0.24, 0.17), "pui": Color(0.13, 0.18, 0.32), "zaad": 27}, _uit)
+	Streken.rijtjeshuis(_plek(12.3, -0.9, -6), {"breedte": 5.4, "muur": Color(0.46, 0.25, 0.17), "deur": Color(0.45, 0.08, 0.06), "zaad": 8}, _uit)
+	Streken.rijtjeshuis(_plek(17.9, -0.1, -13), {"breedte": 5.4, "muur": Color(0.60, 0.50, 0.38), "links": false, "zaad": 9}, _uit)
+	Streken.rijtjeshuis(_plek(23.4, 1.6, -26), {"breedte": 5.4, "zaad": 10}, _uit)
+	_achterrij([[-21.0, -10.0, "rij", Color(0.40, 0.22, 0.16)], [9.0, -12.0, "rij", Color(0.42, 0.23, 0.16)], [17.0, -11.0, "rij", Color(0.40, 0.22, 0.15)]])
+	Streken.muziektent(_plek(14.4, 11.8), _uit)
+	_hinder(14.4, 11.8, 3.0)
+	Streken.brievenbus(_plek(8.6, 14.6, -8))
+	_hinder(8.6, 14.6, 0.5)
+	var kar := _plek(-9.8, 3.1, 14)
+	Streken.kastanjekar(kar, _uit)
+	_hinder(-9.8, 3.1, 1.3)
+	for p: Array in [[10.8, 12.6, 14.4, 11.8], [12.0, 9.0, 14.4, 11.8], [-10.4, 5.0, -9.8, 3.1], [8.6, 15.6, 8.6, 14.6]]:
+		_kijkplek(p[0], p[1], p[2], p[3])
+	_plein(false, false, {"extra": false, "pomp": false})
+
+
+## Peperkoekdorp: huizen van koek met glazuur, zuurstokken en lolly's.
+func _bouw_peperkoek() -> void:
+	Streken.peperkoek(_plek(-24.6, 3.0, 26), {"breedte": 5.4, "zaad": 1}, _uit)
+	Streken.peperkoek(_plek(-18.4, 0.0, 11), {"breedte": 5.6, "koek": Color(0.54, 0.30, 0.13), "deur": Color(0.14, 0.34, 0.18), "zaad": 2}, _uit)
+	Streken.peperkoek(_plek(-12.0, -1.3, 4), {"breedte": 5.2, "hoogte": 4.2, "zaad": 3}, _uit)
+	_wijzers = _peperkerk(_plek(-6.0, -2.0))
+	Streken.peperkoek(_plek(-0.6, -1.8), {"breedte": 5.0, "koek": Color(0.52, 0.28, 0.12), "zaad": 4}, _uit)
+	Streken.peperkoek(_plek(5.2, -1.5, -2), {"breedte": 5.6, "hoogte": 4.0, "deur": Color(0.44, 0.08, 0.12), "zaad": 5}, _uit)
+	Streken.peperkoek(_plek(11.6, -1.0, -7), {"breedte": 5.4, "koek": Color(0.56, 0.32, 0.15), "zaad": 6}, _uit)
+	Streken.peperkoek(_plek(17.8, 0.2, -16), {"breedte": 5.4, "hoogte": 4.1, "deur": Color(0.16, 0.24, 0.42), "zaad": 7}, _uit)
+	Streken.peperkoek(_plek(23.8, 3.2, -30), {"breedte": 5.2, "zaad": 8}, _uit)
+	_achterrij([[-21.0, -9.5, "peperkoek", Color(0.44, 0.24, 0.11)], [-13.0, -11.5, "peperkoek", Color(0.48, 0.26, 0.12)], [3.0, -12.5, "peperkoek", Color(0.44, 0.24, 0.11)], [11.0, -12.0, "peperkoek", Color(0.50, 0.28, 0.13)], [19.0, -10.0, "peperkoek", Color(0.44, 0.24, 0.11)]])
+	var b := Bouwer.new()
+	var i := 0
+	for p: Array in [[-18.4, 13.2, 2.4], [-11.0, 1.2, 2.0], [6.4, 0.9, 1.9], [21.8, 9.8, 2.6], [-15.6, 16.6, 1.6], [8.4, 16.6, 1.5], [15.4, 1.4, 2.2]]:
+		Streken.lolly(b, Vector3(p[0], 0, p[1]), p[2], 0.55, Streken.SNOEP[i % 5])
+		_hinder(p[0], p[1], 0.35)
+		i += 1
+	for p: Array in [[-20.4, 8.2, 0.36], [-3.0, 0.8, 0.3], [18.4, 3.0, -0.3], [-16.6, 14.6, 0.3], [9.0, 17.6, -0.3]]:
+		Streken.zuurstok(b, Vector3(p[0], 0, p[1]), 2.0, 0.13, p[2])
+		_hinder(p[0], p[1], 0.35)
+	for k in 26:                                               # dropjes in de sneeuw
+		var q := Vector3(_rng.randf_range(-22, 22), 0.1, _rng.randf_range(15.5, 18.5))
+		b.bol(_rng.randf_range(0.14, 0.24), q, [Streken.SNOEP[k % 5], 0, true])
+	b.klaar(self)
+	Streken.zuurstokpoort(_plek(-13.4, 14.0, 20), 3.0)
+	_hinder(-14.8, 13.6, 0.4)
+	_hinder(-12.0, 14.5, 0.4)
+	_plein(false, true, {"orgel": false, "pomp": false})
+
+
+## Kerkje van koek met een spitse toren.
+func _peperkerk(n: Node3D) -> Dictionary:
+	var b := Bouwer.new()
+	var koek := [Color(0.70, 0.38, 0.17), 0, false]
+	b.blok(Vector3(3.6, 9.4, 3.6), Vector3(1.8, 4.7, -1.8), koek)
+	for y: float in [3.4, 9.4]:
+		b.blok(Vector3(3.9, 0.24, 3.9), Vector3(1.8, y, -1.8), Streken.GLAZUUR)
+	b.cil(2.8, 0.05, 5.8, Vector3(1.8, 9.5, -1.8), [Color(0.52, 0.09, 0.08), Bouwer.PANNEN, false], 4, Vector3(0, PI / 4, 0))
+	for i in 13:
+		b.bol(0.17, Vector3(-0.1 + i * 0.317, 9.45 - 0.08 * (i % 2), 0.12), Streken.GLAZUUR, Vector3(1, 1.4, 0.8))
+	for s: float in [-1.0, 1.0]:
+		b.balk(Vector3(1.8 + s * 1.98, 9.55, 0.18), Vector3(1.8, 15.2, -1.8), 0.15, Bouwer.VERS, 0.05)
+		for i in 8:
+			b.bol(0.14, Vector3(1.8 + s * 1.98, 9.7, 0.25).lerp(Vector3(1.8, 15.2, -1.7), i / 8.0), [Streken.SNOEP[i % 5], Bouwer.METAAL, false])
+		Streken.zuurstok(b, Vector3(1.8 + s * 1.85, 0, 0.1), 9.2, 0.17)
+	b.bol(0.34, Vector3(1.8, 15.5, -1.8), [Color(0.70, 0.06, 0.05), Bouwer.METAAL, false])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6
+	Huis.boograam(n, b, Vector3(1.8, 3.9, 0), 0.95, 1.9, _uit, rng)
+	b.plaat(Huis.boog(1.9, 2.9), 0.12, Vector3(0.85, 0, 0.08), Streken.GLAZUUR)
+	b.plaat(Huis.boog(1.5, 2.6), 0.1, Vector3(1.05, 0, 0.14), [Color(0.30, 0.12, 0.06), Bouwer.PLANKEN, false])
+	_uit["deuren"].append(n.to_global(Vector3(1.8, 0, 0.5)))
+	var w := Gebouwen._wijzerplaat(n, b, Vector3(1.8, 7.5, 0.02), 0.95)
+	b.klaar(n)
+	_uit["gevels"].append([n, Vector3(1.8, 7.2, 2.4), 4.0])
+	return w
+
+
+## De Noordpool: de werkplaats van de Kerstman met elfenhuisjes, cadeaus en rendieren.
+func _bouw_noordpool() -> void:
+	Streken.elfenhuis(_plek(-24.6, 3.6, 30), {"zaad": 1}, _uit)
+	Streken.elfenhuis(_plek(-20.0, 0.8, 16), {"dak": Color(0.52, 0.10, 0.07), "muur": Color(0.66, 0.58, 0.44), "zaad": 2}, _uit)
+	Streken.elfenhuis(_plek(-14.9, -0.8, 7), {"breedte": 4.6, "dak": Color(0.16, 0.26, 0.42), "deur": Color(0.14, 0.32, 0.18), "zaad": 3}, _uit)
+	_wijzers = Streken.werkplaats(_plek(-9.2, -2.2), _uit)
+	Streken.elfenhuis(_plek(5.6, -1.4, -2), {"breedte": 4.6, "zaad": 4}, _uit)
+	Streken.elfenhuis(_plek(11.0, -1.0, -7), {"dak": Color(0.52, 0.10, 0.07), "muur": Color(0.70, 0.62, 0.48), "deur": Color(0.14, 0.32, 0.18), "zaad": 5}, _uit)
+	Streken.elfenhuis(_plek(16.2, 0.0, -16), {"breedte": 4.4, "dak": Color(0.40, 0.26, 0.10), "zaad": 6}, _uit)
+	Streken.elfenhuis(_plek(21.4, 2.2, -28), {"zaad": 7}, _uit)
+	_achterrij([[-21.0, -9.0, "elf", Color(0.44, 0.10, 0.07)], [-15.0, -11.0, "elf", Color(0.14, 0.30, 0.17)], [7.0, -11.5, "elf", Color(0.16, 0.24, 0.38)], [13.0, -11.5, "elf", Color(0.44, 0.10, 0.07)], [20.0, -9.0, "elf", Color(0.14, 0.30, 0.17)]])
+	_rendierwei()
+	var b := Bouwer.new()
+	for p: Array in [[-20.2, 8.6], [-9.3, 13.6], [8.4, 14.4], [9.2, 1.2], [21.6, 8.4], [-10.2, 2.2]]:
+		Streken.zuurstok(b, Vector3(p[0], 0, p[1]), 2.4, 0.17)
+		_hinder(p[0], p[1], 0.35)
+	b.klaar(self)
+	for p: Array in [[2.7, 5.8, 11, 4], [-3.6, 5.7, 9, 5], [-7.6, 1.0, 8, 6], [18.8, 2.6, 8, 7]]:
+		Streken.cadeaus(_plek(p[0], p[1]), p[2], p[3])
+		_hinder(p[0], p[1], 1.0)
+	for p: Array in [[-10.6, 13.0, -14.6, 13.6], [-11.2, 16.4, -14.6, 13.6]]:
+		_kijkplek(p[0], p[1], p[2], p[3])
+	_plein(true, true, {"orgel": false, "pomp": false, "kramen": [0, 2, 3]})
+
+
+## Noors vissersdorp: geverfde houten huizen, een staafkerk en stokvis aan de rekken.
+func _bouw_scandinavisch() -> void:
+	Streken.houten_huis(_plek(-25.0, 2.8, 24), {"breedte": 6.0, "zaad": 1}, _uit)
+	Streken.houten_huis(_plek(-18.2, -0.2, 9), {"breedte": 6.6, "muur": Color(0.66, 0.44, 0.13), "deur": Color(0.42, 0.10, 0.07), "zaad": 2}, _uit)
+	Streken.houten_huis(_plek(-10.8, -1.4, 2), {"breedte": 7.0, "muur": Color(0.72, 0.70, 0.63), "verdiepingen": 2, "zaad": 3}, _uit)
+	Streken.houten_huis(_plek(-3.0, -1.8), {"breedte": 5.6, "muur": Color(0.48, 0.11, 0.08), "deur": Color(0.70, 0.62, 0.42), "zaad": 4}, _uit)
+	Streken.staafkerk(_plek(4.4, -2.0, -3), {"hout": Color(0.25, 0.15, 0.09), "zaad": 5}, _uit)
+	Streken.houten_huis(_plek(12.6, -0.9, -9), {"breedte": 6.0, "muur": Color(0.20, 0.32, 0.42), "zaad": 6}, _uit)
+	Streken.houten_huis(_plek(19.4, 0.8, -20), {"breedte": 6.2, "muur": Color(0.50, 0.12, 0.08), "zaad": 7}, _uit)
+	_achterrij([[-22.0, -9.5, "hout", Color(0.46, 0.11, 0.08)], [-14.0, -12.0, "hout", Color(0.62, 0.42, 0.14)], [-5.0, -12.5, "hout", Color(0.68, 0.66, 0.60)], [14.0, -12.0, "hout", Color(0.48, 0.11, 0.08)], [22.0, -9.0, "hout", Color(0.62, 0.42, 0.14)]])
+	Gebouwen.bergen(self, _rng)
+	for p: Array in [[-15.4, 12.6, 24], [-13.4, 15.6, 14]]:
+		Gebouwen.punter(_plek(p[0], p[1], p[2], 0.16), [Color(0.42, 0.12, 0.08), Color(0.16, 0.27, 0.34)][int(p[1]) % 2])
+		_hinder(p[0] - 1.0, p[1] + 0.4, 1.2)
+		_hinder(p[0] + 1.0, p[1] - 0.4, 1.2)
+	Streken.droogrek(_plek(-18.8, 10.0, 40))
+	_hinder(-18.8, 10.0, 1.8)
+	Streken.droogrek(_plek(9.4, 1.6, -8))
+	_hinder(9.4, 1.6, 1.7)
+	_kijkplek(-11.4, 13.4, -14.4, 14.0)
+	_plein(true, true, {"orgel": false, "kramen": [0, 2, 3]})
+
+
+## Hendrick Avercamp: een Hollandse stad aan een bevroren rivier, met tjalken, een ophaalbrug en veel schaatsers.
+func _bouw_avercamp() -> void:
+	var b := Bouwer.new()
+	_eilanden(b)
+	for i in 70:
+		var rx := _rng.randf_range(-21, 21)
+		var hoog := _rng.randf_range(0.6, 1.2)
+		if absf(rx - 14.0) > 2.0:
+			b.balk(Vector3(rx, 0, 15.5), Vector3(rx + _rng.randf_range(-0.2, 0.2), hoog, 15.5), 0.018, [Color(0.48, 0.38, 0.22), 0, false])
+			b.bol(0.05, Vector3(rx, hoog, 15.5), [Color(0.35, 0.22, 0.13), 0, false], Vector3(0.7, 2.6, 0.7))
+	b.klaar(self)
+	_ijsvlakte()
+	_wieken = Huis.molen(_plek(-21.6, 1.0, 20), _uit)
+	var rij := [["trap", 4.4, 2, Color(0.46, 0.21, 0.15)], ["hals", 4.0, 2, Color(0.40, 0.24, 0.17)], ["", 0.0, 0, Color.BLACK], ["klok", 4.2, 2, Color(0.52, 0.27, 0.18)], ["trap", 4.6, 1, Color(0.42, 0.20, 0.15)], ["tuit", 3.8, 2, Color(0.55, 0.34, 0.22)], ["trap", 4.4, 2, Color(0.48, 0.23, 0.16)], ["hals", 4.2, 1, Color(0.38, 0.22, 0.16)]]
+	var x := -17.4
+	for i in rij.size():
+		var r: Array = rij[i]
+		if r[0] == "":
+			_wijzers = Huis.kerk(_plek(x + 0.1, -3.0), _uit)
+			x += 11.5
+			continue
+		var plan := {"soort": r[0], "breedte": r[1], "verdiepingen": r[2], "muur": r[3], "deur": [Color(0.14, 0.27, 0.20), Color(0.42, 0.12, 0.09), Color(0.16, 0.22, 0.34)][i % 3], "zaad": 60 + i}
+		if i % 3 == 0:
+			plan["winkel"] = [Color(0.50, 0.13, 0.10), Color(0.16, 0.30, 0.21)][i % 2]
+		Huis.pand(_plek(x, -2.0 + maxf(0.0, x - 12.0) * 0.12, -maxf(0.0, x - 10.0) * 0.8), plan, _uit)
+		x += float(r[1]) + 0.05
+	_achterrij([[-20.0, -10.0, "trap", Color(0.42, 0.24, 0.18)], [-14.0, -11.5, "klok", Color(0.44, 0.26, 0.19)], [7.0, -11.5, "hals", Color(0.42, 0.24, 0.18)], [13.0, -11.0, "trap", Color(0.46, 0.28, 0.20)], [20.0, -10.0, "laag", Color(0.55, 0.48, 0.38)]])
+	Streken.ophaalbrug(_plek(14.0, 16.0), 10.8)
+	Streken.tjalk(_plek(-13.4, 7.7, 4, -0.35), Color(0.34, 0.20, 0.12))
+	Streken.tjalk(_plek(5.6, 7.5, -5, -0.35), Color(0.24, 0.24, 0.20))
+	Gebouwen.punter(_plek(-3.0, 7.0, 6, -0.28), Color(0.36, 0.23, 0.15))
+	Gebouwen.punter(_plek(18.6, 13.6, 20, -0.28), Color(0.27, 0.30, 0.25))
+	boom = Vector3(0.6, 0, 2.6)
+	boom_hoogte = 5.6
+	Plein.kerstboom(_plek(0.6, 2.6), 5.6, _uit, _rng)
+	_hinder(0.6, 2.6, 1.7)
+	for p: Array in [[-17.6, 4.4], [-7.4, 4.8], [10.4, 4.6], [19.4, 4.4], [-20.6, 16.9], [20.6, 17.0]]:
+		Plein.kale_boom(_plek(p[0], p[1]), _rng)
+		_hinder(p[0], p[1], 0.35)
+	var t := _plek(-11.6, 3.0, 8)
+	t.scale = Vector3.ONE * 1.15
+	Plein.koek_en_zopie(t, _uit)
+	_hinder(-11.6, 3.0, 1.9)
+	_verhaal.kraam = t
+	_verhaal.koopman = _pop("sta", t.to_global(Vector3(0, 0, 0.4)), t.to_global(Vector3(0, 0, 5)), {"soort": "vrouw", "jas": Color(0.22, 0.28, 0.40), "hoed": "kapje", "sjaal": Color(0.55, 0.16, 0.12)})
+	for p: Array in [[-14.8, 4.6], [-4.2, 4.6], [5.4, 4.6], [16.8, 3.6]]:
+		var paal := _plek(p[0], p[1])
+		lantaarns.append(paal)
+		Plein.lantaarn(paal, true)
+		_hinder(p[0], p[1], 0.25)
+	for q: float in [-14.8, 5.4]:
+		Huis.slinger(_uit, self, Vector3(q, 3.7, 4.6), Vector3(q + 10.6, 3.7, 4.6), 0.6, 0.36, Color(1.0, 0.76, 0.40))
+	for p: Array in [[-9.0, 5.0, -9, 12], [-6.0, 5.0, -5, 12], [-2.4, 5.0, 0, 12], [3.0, 5.0, 3, 12], [7.6, 5.0, 8, 12], [11.8, 4.8, 12, 12], [-13.6, 5.2, -14, 12], [-3.0, 1.0, -3, -2], [4.4, 1.2, 0.6, 2.6], [8.6, 1.0, 8.6, -2], [-8.0, 2.0, -11.6, 3.0]]:
+		_kijkplek(p[0], p[1], p[2], p[3])
+	var kade := Rect2(-15.0, 0.9, 30.0, 4.2)
+	_wandelaars(12, kade)
+	_kinderen(6, Vector3(6.4, 0, 2.8), Rect2(3.0, 0.9, 11.0, 4.2))
+	_verhaal.gevecht = Vector3(6.4, 0, 2.8)
+	_verhaal.praatplek = Vector3(-5.6, 0, 3.6)
+	_schaatsers(14, Vector3(-1.5, -0.3, 11.6), 14.0, 2.7)
+
+
+## Het plein van de meeste dorpen: boom met sleebaan, kramen of huisjes, koor en sneeuwpret.
+## anders: kramen (welke van de vier), extra (twee kramen rechtsvoor), orgel, pomp, spul (klein spul), kleuren (van de kramen).
+func _plein(huisjes: bool, vijver: bool, anders := {}) -> void:
 	var midden := Vector3(baan.x, 0, baan.y)
 	boom = Vector3(midden.x, 0, 6.6)
 	boom_hoogte = 9.4
@@ -532,9 +827,12 @@ func _plein(huisjes: bool, vijver: bool) -> void:
 		[11.2, 4.0, -14.0, Color(0.20, 0.27, 0.43), [Color(0.55, 0.34, 0.18), Color(0.70, 0.56, 0.36)]],
 		[16.2, 5.0, -26.0, Color(0.55, 0.13, 0.10), [Color(0.52, 0.13, 0.13), Color(0.66, 0.50, 0.20), Color(0.22, 0.33, 0.46)]],
 	]
-	if not vijver:
+	if anders.get("extra", not vijver):
 		kramen.append([14.0, 11.0, -50.0, Color(0.17, 0.32, 0.22), [Color(0.62, 0.40, 0.16), Color(0.45, 0.14, 0.10)]])
 		kramen.append([19.4, 9.6, -48.0, Color(0.20, 0.27, 0.43), [Color(0.66, 0.50, 0.20), Color(0.25, 0.36, 0.22)]])
+	if anders.has("kramen"):
+		kramen = anders["kramen"].map(func(i: int) -> Array: return kramen[i])
+	var bij: Array = kramen[mini(2, kramen.size() - 1)]
 	for k: Array in kramen:
 		var n := _plek(k[0], k[1], k[2])
 		n.scale = Vector3.ONE * 1.2
@@ -546,10 +844,10 @@ func _plein(huisjes: bool, vijver: bool) -> void:
 		for x: float in [-0.9, 0.9]:
 			Poppetje.plekken.append([n.to_global(Vector3(x, 0, 2.2)), n.to_global(Vector3(x, 0, 0))])
 		var koopman := _pop("sta", n.to_global(Vector3(0.1, 0, -0.3)), n.to_global(Vector3(0.1, 0, 3)), {"soort": "man", "jas": Color(0.62, 0.57, 0.48), "sjaal": k[3], "hoed": "pet"})
-		if k == kramen[2]:                                     # hier komt de oliebollenrij
+		if k == bij:                                     # hier komt de oliebollenrij
 			_verhaal.kraam = n
 			_verhaal.koopman = koopman
-	if thema != "alpen":
+	if anders.get("orgel", thema != "alpen"):
 		var o := _plek(-13.6, 14.0, 58)
 		_kruk = Plein.orgel(o, _uit)
 		_hinder(-13.6, 14.0, 1.8)
@@ -557,9 +855,10 @@ func _plein(huisjes: bool, vijver: bool) -> void:
 		_hinder(o.to_global(Vector3(2.15, 0, 0)).x, o.to_global(Vector3(2.15, 0, 0)).z, 0.5)
 		for x: float in [-1.0, 0.4]:
 			Poppetje.plekken.append([o.to_global(Vector3(x, 0, 2.7)), o.position])
-	Plein.pomp(_plek(9.3, 7.9, 20))
-	_hinder(9.3, 7.9, 0.9)
-	_kijkplek(10.4, 8.8, 9.3, 7.9)
+	if anders.get("pomp", true):
+		Plein.pomp(_plek(9.3, 7.9, 20))
+		_hinder(9.3, 7.9, 0.9)
+		_kijkplek(10.4, 8.8, 9.3, 7.9)
 	if vijver:
 		var v := Vector3(13.6, 0, 12.2)
 		Plein.vijver(_plek(v.x, v.z), 4.6, 2.5, _rng)
@@ -641,6 +940,8 @@ func _maak_lampjes() -> void:
 ## Alles wat nooit beweegt: dat rekent render_dorp.py vooraf door.
 func stilstaand() -> Array[GeometryInstance3D]:
 	var levend: Array = [_wieken, _kruk, _slee, _paard, _sleetje, hond, _verhaal, _wijzers.get("uur"), _wijzers.get("minuut")]
+	levend.append_array(_uit["draai"].map(func(d: Array) -> Node3D: return d[0]))
+	levend.append_array(_uit["knik"])
 	var lijst: Array[GeometryInstance3D] = []
 	for g: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
 		var n: Node = g
@@ -689,6 +990,8 @@ func _pop(rol: String, plek: Vector3, kijk: Vector3, uiterlijk: Dictionary) -> N
 
 func _kleding(i: int, kind := false) -> Dictionary:
 	var jassen := [Color(0.46, 0.15, 0.12), Color(0.18, 0.23, 0.34), Color(0.20, 0.29, 0.20), Color(0.42, 0.30, 0.18), Color(0.31, 0.19, 0.25), Color(0.23, 0.31, 0.33), Color(0.55, 0.40, 0.20), Color(0.27, 0.23, 0.20)]
+	if thema == "noordpool":                                   # elfen: groen en rood
+		jassen = [Color(0.12, 0.34, 0.16), Color(0.50, 0.08, 0.06), Color(0.16, 0.40, 0.20), Color(0.44, 0.10, 0.08), Color(0.10, 0.28, 0.14), Color(0.55, 0.40, 0.16), Color(0.18, 0.38, 0.18), Color(0.50, 0.08, 0.06)]
 	var sjaals := [Color(0.55, 0.15, 0.11), Color(0.62, 0.48, 0.21), Color(0.68, 0.63, 0.54), Color(0.26, 0.35, 0.44), Color(0.29, 0.37, 0.23)]
 	var soort: String = "kind" if kind else ["man", "vrouw", "vrouw", "man"][i % 4]
 	var hoed: String = {"man": ["pet", "muts", "pet"], "vrouw": ["kapje", "muts", "kapje"], "kind": ["muts", "muts", "pet"]}[soort][(i / 4 + i) % 3]
@@ -864,6 +1167,11 @@ func _maak_slee() -> void:
 	kop.material_override = Bouwer.materiaal()
 	nek.add_child(kop)
 	kop.global_transform = _paard.global_transform * Transform3D(Basis(Vector3.RIGHT, KOP_KANTEL).scaled(Vector3.ONE * KOP_MAAT), KOP_PLEK)
+	if thema in ["lapland", "noordpool"]:                    # hier trekt een rendier de slee
+		var gb := Bouwer.new()
+		Streken.gewei(gb, Vector3.ZERO, 1.15)
+		var g := gb.klaar(nek)
+		g.global_transform = _paard.global_transform * Transform3D(Basis(), GEWEI_PLEK)
 	var t := Bouwer.new()                                    # dekkleed, haam en belletjes
 	t.draai(PackedVector2Array([Vector2(0.47, -0.45), Vector2(0.47, 0.45)]), Vector3(0, 1.42, -0.25), [Color(0.52, 0.10, 0.08), 0, false], 14, false, Vector3(PI / 2, 0, 0))
 	for z: float in [-0.7, 0.2]:

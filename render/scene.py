@@ -1049,7 +1049,7 @@ for i, g in enumerate(D["dingen"]):
         voeg_toe(ob, "lantaarns")
     elif g["soort"] == "ijs":
         xf = mat4(g["xf"])
-        if A.thema == "giethoorn":
+        if D.get("eilanden"):
             v = [(-46, -19, 0), (46, -19, 0), (46, 19, 0), (-46, 19, 0)]
         else:
             rx, rz = xf[0, 0] * 1.12, xf[2, 2] * 1.12

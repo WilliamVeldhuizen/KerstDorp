@@ -3,6 +3,7 @@
 
 uniform vec3 boven : source_color = vec3(0.022, 0.035, 0.085);
 uniform vec3 horizon : source_color = vec3(0.075, 0.115, 0.215);
+uniform float noorderlicht = 0.0;
 uniform vec3 maan_plek = vec3(0.25, 0.09, -0.96);
 
 vec3 lucht(vec3 d, float tijd) {
@@ -33,5 +34,18 @@ vec3 lucht(vec3 d, float tijd) {
 	c += krans * vec3(0.80, 0.84, 0.88) * (1.0 - schijf);
 	vec3 wk = vec3(0.030, 0.045, 0.085) * (0.7 + 0.7 * dik) + vec3(0.055, 0.075, 0.12) * rand + krans * vec3(1.5, 1.45, 1.35) * (0.35 + 1.3 * rand);
 	c = mix(c, wk, wolk * 0.82);
+	if (noorderlicht > 0.0) {                    // gordijnen van licht: scherpe onderrand, stralen omhoog
+		vec3 gloed = vec3(0.0);
+		for (int i = 0; i < 3; i++) {
+			float k = float(i);
+			float x = p.x + (fbm(vec2(p.x * 3.0 + k * 7.0, tijd * 0.012)) - 0.5) * 0.35;
+			float rand_y = -0.035 + 0.030 * k + 0.045 * sin(x * (5.0 + 2.0 * k) + k * 2.1 + tijd * 0.02) + 0.03 * sin(x * 13.0 - tijd * 0.015 + k);
+			float hoog = p.y - rand_y;
+			float straal = 0.12 + 1.9 * smoothstep(0.25, 0.80, fbm(vec2(x * 75.0 + k * 11.0, tijd * 0.05 + hoog * 3.0))) * smoothstep(0.22, 0.72, fbm(vec2(x * 14.0 - tijd * 0.02, k * 3.0)));
+			float g = smoothstep(-0.004, 0.010, hoog) * exp(-max(hoog, 0.0) * (24.0 - 4.0 * k)) * straal * smoothstep(0.34, 0.66, fbm(vec2(x * 3.4 + k * 5.0, tijd * 0.008)));
+			gloed += g * mix(vec3(0.05, 0.62, 0.26), vec3(0.30, 0.14, 0.55), smoothstep(0.015, 0.085, hoog)) * (1.0 - 0.25 * k);
+		}
+		c += gloed * noorderlicht * (1.0 - 0.6 * wolk) * (1.0 - schijf);
+	}
 	return c;
 }

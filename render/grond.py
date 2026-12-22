@@ -7,7 +7,6 @@ import numpy as np
 STOF = Path(__file__).parent.parent / "gereedschap" / "polyhaven" / "stoffen"
 STAP = 0.03
 X0, X1, Z0, Z1 = -34.0, 34.0, -18.0, 27.0
-EILANDEN = [(-44, -16, 34.4, 23.0), (-6.2, -16, 14.8, 23.0), (12.0, -16, 32.0, 23.0), (-44, 15.6, 88, 24)]
 
 
 def glad(a, b, x):
@@ -57,7 +56,8 @@ def maak(d, uit):
     vorm = (nz, nx)
     x = (X0 + np.arange(nx) * STAP)[None, :].astype(np.float32)
     z = (Z0 + np.arange(nz) * STAP)[:, None].astype(np.float32)
-    water = d["thema"] == "giethoorn"
+    eilanden = d.get("eilanden", [])
+    water = bool(eilanden)
 
     sneeuw = 0.02 + 0.055 * ruis(rng, vorm, 5.0) + 0.018 * ruis(rng, vorm, 0.9) + 0.006 * tegel("snow_02", vorm, 2.3)
     plein = glad(23.5, 18.5, np.abs(x)) * glad(-1.6, 0.2, z) * glad(18.0, 12.0, z) * d["keien"]
@@ -93,7 +93,7 @@ def maak(d, uit):
     def droog(px, pz):
         if not water:
             return True
-        return any(e[0] + 0.3 < px < e[0] + e[2] - 0.3 and e[1] < pz < e[1] + e[3] - 0.5 for e in EILANDEN)
+        return any(e[0] + 0.3 < px < e[0] + e[2] - 0.3 and e[1] < pz < e[1] + e[3] - 0.5 for e in eilanden)
 
     paden = 330 if not water else 150
     for _ in range(paden):                                      # mensen die ergens heen liepen
@@ -131,7 +131,7 @@ def maak(d, uit):
     if water:
         land = np.zeros(vorm, np.float32)
         kronkel = 0.12 * ruis(rng, vorm, 1.6)
-        for ex, ez, eb, ed in EILANDEN:
+        for ex, ez, eb, ed in eilanden:
             rand = np.minimum(np.minimum(x - ex, ex + eb - x), np.minimum(z - ez, ez + ed - z)) + kronkel
             land = np.maximum(land, glad(-0.05, 0.35, rand))
         hoogte = hoogte * land + (-0.9) * (1 - land)

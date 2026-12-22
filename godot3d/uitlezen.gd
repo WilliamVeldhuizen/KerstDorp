@@ -45,6 +45,7 @@ func _process(_d: float) -> bool:
 	_data["baan"] = [_dorp.baan.x, _dorp.baan.y, _dorp.baan.z, _dorp.baan.w]
 	_data["keien"] = _dorp.keien
 	_data["water"] = _dorp.water
+	_data["eilanden"] = Dorp.EILANDEN.get(_dorp.thema, []).map(func(e: Rect2) -> Array: return [e.position.x, e.position.y, e.size.x, e.size.y])
 	_data["hindernissen"] = load("res://poppetje.gd").hindernissen.map(func(h: Array) -> Array: return [h[0].x, h[0].y, h[1]])
 	_data["deuren"] = _dorp._uit["deuren"].map(func(p: Vector3) -> Array: return _v(p))
 	var f := FileAccess.open(uit + ".json", FileAccess.WRITE)
