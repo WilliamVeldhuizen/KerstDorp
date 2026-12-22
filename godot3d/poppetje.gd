@@ -247,6 +247,16 @@ func _beweeg(delta: float) -> void:
 				rechts = -0.9
 				links = 0.3
 				_lijf.rotation.x = 0.28
+			"klim":
+				links = -2.5 + 0.35 * sin(_fase * 3.0)
+				rechts = -2.5 - 0.35 * sin(_fase * 3.0)
+				_been[0].rotation.x = -0.35 + 0.3 * sin(_fase * 3.0)
+				_been[1].rotation.x = -0.35 - 0.3 * sin(_fase * 3.0)
+			"steek":                               # met de lange stok bij de lantaarn
+				rechts = -2.2
+			"eet":
+				rechts = -2.0 + 0.12 * sin(_fase * 2.0)
+				zr = -0.3
 			"juich":
 				zl = 2.7
 				zr = 2.7
@@ -374,6 +384,7 @@ func aangekomen() -> bool:
 
 
 func laat_los() -> void:
+	position.y = 0.0
 	rol = "wandel"
 	gebaar = ""
 	_doel = position
@@ -382,6 +393,14 @@ func laat_los() -> void:
 
 func kijk(naar: Vector3) -> void:
 	_doel_kijk = naar
+
+
+## Iets in de rechterhand (stok, oliebol); geeft de knoop terug om in te bouwen.
+func in_hand() -> Node3D:
+	var n := Node3D.new()
+	n.position = Vector3(0, -0.47, 0.05)
+	_arm[1].add_child(n)
+	return n
 
 
 ## Plek van de rechterhand (om uit te gooien).

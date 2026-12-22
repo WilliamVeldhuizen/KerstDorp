@@ -263,7 +263,12 @@ static func _groei(b: Bouwer, p: Vector3, richting: Vector3, l: float, dik: floa
 static func lantaarn(n: Node3D, schaduw: bool) -> void:
 	var b := Bouwer.new()
 	b.draai(PackedVector2Array([Vector2(0.24, 0), Vector2(0.24, 0.25), Vector2(0.1, 0.45), Vector2(0.07, 0.6), Vector2(0.06, 2.9), Vector2(0.13, 3.0), Vector2(0.16, 3.08)]), Vector3.ZERO, Bouwer.ZWART, 8)
-	b.cil(0.15, 0.24, 0.5, Vector3(0, 3.08, 0), [Color(1.0, 0.72, 0.3), Bouwer.LICHT, false], 4, Vector3(0, PI / 4, 0))
+	b.cil(0.14, 0.23, 0.5, Vector3(0, 3.08, 0), [Color(0.10, 0.12, 0.15), Bouwer.METAAL, false], 4, Vector3(0, PI / 4, 0))
+	var glas := Node3D.new()                                  # brandend glas, los zodat de lantaarn uit kan
+	n.add_child(glas)
+	var gb := Bouwer.new()
+	gb.cil(0.15, 0.24, 0.5, Vector3(0, 3.08, 0), [Color(1.0, 0.72, 0.3), Bouwer.LICHT, false], 4, Vector3(0, PI / 4, 0))
+	gb.klaar(glas).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	b.cil(0.34, 0.06, 0.26, Vector3(0, 3.58, 0), Bouwer.ZWART, 4, Vector3(0, PI / 4, 0))
 	b.kussen(Vector3(0.36, 0.14, 0.36), Vector3(0, 3.8, 0), Bouwer.VERS, Vector3.ZERO, 0.07)
 	for i in 4:
@@ -275,7 +280,8 @@ static func lantaarn(n: Node3D, schaduw: bool) -> void:
 	b.blok(Vector3(0.34, 0.14, 0.08), Vector3(0, 2.6, 0.17), [Color(0.58, 0.10, 0.08), 0, false])
 	var mi := b.klaar(n)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	Huis.lamp(n, Vector3(0, 3.3, 0), Color(1.0, 0.74, 0.4), 3.4, 7.5, schaduw)
+	n.set_meta("glas", glas)
+	n.set_meta("lamp", Huis.lamp(n, Vector3(0, 3.3, 0), Color(1.0, 0.74, 0.4), 3.4, 7.5, schaduw))
 
 
 ## Achtergrond: donkere sparren en een tweede rij daken.

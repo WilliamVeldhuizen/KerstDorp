@@ -27,6 +27,7 @@ const STANDPUNTEN := [                           # van, naar, beeldhoek
 ]
 
 signal zegt(wie: Node3D, tekst: String, seconden: float)
+signal verhaal_begint(naam: String)
 signal slee_gaat(rijdt: bool)
 
 var thema := "hollands"
@@ -52,7 +53,12 @@ var _slee_snelheid := 0.0
 var _slee_doel := 0.0
 var _sleetje: Node3D
 var _trekker: Node3D
-var _hond: Node3D
+var hond: Node3D
+var hond_los := false                            # dan stuurt verhaal.gd de hond
+var boom := Vector3.INF                          # voet van de grote kerstboom
+var boom_hoogte := 0.0
+var lantaarns: Array = []
+var _slee_hinder := [[Vector2(-100, 0), 1.5], [Vector2(-100, 0), 1.3]]
 var _baasje: Node3D
 var _verhaal: Node
 var _klok := 0.0
@@ -69,7 +75,7 @@ func _ready() -> void:
 	_verhaal = Verhaal.new()
 	_verhaal.dorp = self
 	_verhaal.eerst = eerste_scene
-	_verhaal.zegt.connect(func(w: Node3D, t: String, s: float) -> void: zegt.emit(w, t, s))
+	_koppel_verhaal()
 	if thema == "giethoorn":
 		baan = Vector4.ZERO
 		keien = 0.0
@@ -83,6 +89,7 @@ func _ready() -> void:
 	_maak_gevellicht()
 	if baan.z > 0.0:
 		_maak_slee()
+		Poppetje.hindernissen.append_array(_slee_hinder)
 		_rijd(0.0)
 	_maak_sneeuwval()
 	var i := 0
@@ -120,17 +127,35 @@ func _process(delta: float) -> void:
 		_rijd(delta * tempo)
 	if _sleetje:
 		_volg(_sleetje, _trekker, 1.9, delta * tempo)
-	if _hond:
-		_volg(_hond, _baasje, 1.3, delta * tempo)
-		_hond.position.y = absf(sin(_klok * 7.0 * tempo)) * 0.05 if _hond.get_meta("loopt", false) else 0.0
+	if hond and not hond_los:
+		_volg(hond, _baasje, 1.3, delta * tempo)
+		hond.position.y = absf(sin(_klok * 7.0 * tempo)) * 0.05 if hond.get_meta("loopt", false) else 0.0
 	var draai := Input.get_axis("ui_left", "ui_right")
-	var hoog := Input.get_axis("ui_down", "ui_up")
+	var hoog := float(Input.is_key_pressed(KEY_PAGEUP)) - float(Input.is_key_pressed(KEY_PAGEDOWN))
 	var zoom := float(Input.is_key_pressed(KEY_MINUS)) - float(Input.is_key_pressed(KEY_EQUAL))
 	if draai != 0.0 or hoog != 0.0 or zoom != 0.0:
 		var v := (camera.position - _camera_doel).rotated(Vector3.UP, draai * delta * 0.6)
 		v = v.rotated(camera.basis.x, -hoog * delta * 0.5) * (1.0 + zoom * delta * 0.8)
 		if v.normalized().y > 0.03 and v.normalized().y < 0.97 and v.length() > 5.0 and v.length() < 70.0:
 			camera.look_at_from_position(_camera_doel + v, _camera_doel)
+
+
+func _koppel_verhaal() -> void:
+	_verhaal.zegt.connect(func(w: Node3D, t: String, s: float) -> void: zegt.emit(w, t, s))
+	_verhaal.begint.connect(func(naam: String) -> void: verhaal_begint.emit(naam))
+
+
+## Breekt het lopende verhaal af en begint meteen een ander.
+func nieuw_verhaal() -> void:
+	var oud := _verhaal
+	oud.stop()
+	_verhaal = Verhaal.new()
+	_verhaal.neem_over(oud)
+	remove_child(oud)
+	oud.free()
+	_koppel_verhaal()
+	add_child(_verhaal)
+	_verhaal.begin(true)
 
 
 func kies_standpunt(nr: int) -> void:
@@ -352,6 +377,8 @@ func _bouw_giethoorn() -> void:
 		Gebouwen.brug(_plek(x, 4.9), 4.8, _uit)
 	for p: Array in [[-3.0, 7.9, 4], [1.6, 8.0, -7], [-13.0, 8.2, 12], [-16.5, 14.4, -6], [15.2, 8.3, -10], [12.5, 14.6, 8], [-7.8, -3.0, 86]]:
 		Gebouwen.punter(_plek(p[0], p[1], p[2], -0.28), [Color(0.36, 0.23, 0.15), Color(0.27, 0.30, 0.25), Color(0.42, 0.28, 0.18)][int(absf(p[0])) % 3])
+	boom = Vector3(6.9, 0, 3.6)
+	boom_hoogte = 6.0
 	Plein.kerstboom(_plek(6.9, 3.6), 6.0, _uit, _rng)
 	_hinder(6.9, 3.6, 1.9)
 	for p: Array in [[-19.6, 4.6, 2.8], [21.5, 5.4, 3.0], [-24.5, 5.0, 4.2]]:
@@ -364,7 +391,8 @@ func _bouw_giethoorn() -> void:
 	t.scale = Vector3.ONE * 1.15
 	Plein.koek_en_zopie(t, _uit)
 	_hinder(18.6, 4.0, 1.9)
-	_pop("sta", t.to_global(Vector3(0, 0, 0.4)), t.to_global(Vector3(0, 0, 5)), {"soort": "vrouw", "jas": Color(0.22, 0.28, 0.40), "hoed": "kapje", "sjaal": Color(0.55, 0.16, 0.12)})
+	_verhaal.kraam = t
+	_verhaal.koopman = _pop("sta", t.to_global(Vector3(0, 0, 0.4)), t.to_global(Vector3(0, 0, 5)), {"soort": "vrouw", "jas": Color(0.22, 0.28, 0.40), "hoed": "kapje", "sjaal": Color(0.55, 0.16, 0.12)})
 	Plein.sneeuwpop(_plek(-16.6, 4.6, 12))
 	_hinder(-16.6, 4.6, 0.8)
 	for p: Array in [[-13.2, 4.6], [16.0, 5.6], [-0.9, 1.4]]:
@@ -389,6 +417,8 @@ func _bouw_giethoorn() -> void:
 ## Het plein van Hollands, Alpen en Breestraat: boom met sleebaan, kramen of huisjes, koor en sneeuwpret.
 func _plein(huisjes: bool, vijver: bool) -> void:
 	var midden := Vector3(baan.x, 0, baan.y)
+	boom = Vector3(midden.x, 0, 6.6)
+	boom_hoogte = 9.4
 	Plein.kerstboom(_plek(midden.x, 6.6), 9.4, _uit, _rng)
 	_hinder(midden.x, 6.6, 2.7)
 	for a: float in [0.6, 1.4, 2.3, 3.3]:
@@ -413,7 +443,10 @@ func _plein(huisjes: bool, vijver: bool) -> void:
 		_hinder(k[0], k[1], 2.0)
 		for x: float in [-0.9, 0.9]:
 			Poppetje.plekken.append([n.to_global(Vector3(x, 0, 2.2)), n.to_global(Vector3(x, 0, 0))])
-		_pop("sta", n.to_global(Vector3(0.1, 0, -0.3)), n.to_global(Vector3(0.1, 0, 3)), {"soort": "man", "jas": Color(0.62, 0.57, 0.48), "sjaal": k[3], "hoed": "pet"})
+		var koopman := _pop("sta", n.to_global(Vector3(0.1, 0, -0.3)), n.to_global(Vector3(0.1, 0, 3)), {"soort": "man", "jas": Color(0.62, 0.57, 0.48), "sjaal": k[3], "hoed": "pet"})
+		if k == kramen[2]:                                     # hier komt de oliebollenrij
+			_verhaal.kraam = n
+			_verhaal.koopman = koopman
 	if thema != "alpen":
 		var o := _plek(-13.6, 14.0, 58)
 		_kruk = Plein.orgel(o, _uit)
@@ -447,7 +480,9 @@ func _plein(huisjes: bool, vijver: bool) -> void:
 		_hinder(p[0], p[1], float(p[2]) * 0.3)
 	var palen := [Vector3(-9.9, 0, 4.4), Vector3(-9.6, 0, 11.9), Vector3(8.6, 0, 3.3), Vector3(8.0, 0, 11.4), Vector3(-17.2, 0, 10.2), Vector3(18.8, 0, 6.8)]
 	for i in palen.size():
-		Plein.lantaarn(_plek(palen[i].x, palen[i].z), i < 4)
+		var paal := _plek(palen[i].x, palen[i].z)
+		lantaarns.append(paal)
+		Plein.lantaarn(paal, i < 4)
 		_hinder(palen[i].x, palen[i].z, 0.25)
 	var boomtop := Vector3(midden.x, 6.4, 6.6)
 	for i in [0, 2]:                                           # twee lichtslingers naar de grote boom
@@ -550,6 +585,8 @@ func _wandelaars(aantal: int, gebied: Rect2) -> void:
 		var p := _pop("wandel", start[0] + Vector3(_rng.randf_range(-0.9, 0.9), 0, _rng.randf_range(-0.5, 0.5)), start[1], _kleding(i + int(absf(gebied.position.x))))
 		p.gebied = gebied
 		p.snelheid = _rng.randf_range(0.62, 0.9)
+		if i != 2 and i != 4:                                  # die met de slee en de hond doen niet mee
+			_verhaal.wandelaars.append(p)
 		if i == 2:
 			_trekker = p
 		elif i == 4:
@@ -606,7 +643,7 @@ func _huisdieren() -> void:
 	_sleetje.add_child(kind)
 	kind.maak({"soort": "kind", "jas": Color(0.58, 0.42, 0.18), "muts": Color(0.24, 0.33, 0.46)}, 5)
 	Poppetje.alle.erase(kind)
-	_hond = _plek(_baasje.position.x + 1.0, _baasje.position.z)
+	hond = _plek(_baasje.position.x + 1.0, _baasje.position.z)
 	var h := Bouwer.new()
 	var vacht := [Color(0.5, 0.3, 0.15), 0, false]
 	h.kussen(Vector3(0.3, 0.32, 0.72), Vector3(0, 0.48, 0), vacht, Vector3.ZERO, 0.14)
@@ -619,7 +656,7 @@ func _huisdieren() -> void:
 			h.cil(0.055, 0.06, 0.36, Vector3(x * 0.75, 0, z), vacht, 6)
 	h.cil(0.17, 0.17, 0.07, Vector3(0, 0.62, 0.3), [Color(0.52, 0.10, 0.08), 0, false], 10, Vector3(0.6, 0, 0))
 	h.balk(Vector3(0, 0.58, -0.32), Vector3(0, 0.88, -0.52), 0.045, vacht)
-	h.klaar(_hond)
+	h.klaar(hond)
 
 
 ## Laat iets op afstand achter iemand aan komen, als aan een touw.
@@ -716,6 +753,10 @@ func heeft_slee() -> bool:
 	return _slee != null
 
 
+func slee_staat() -> bool:
+	return _slee_snelheid < 0.05
+
+
 func slee_rijdt(aan: bool) -> void:
 	_slee_doel = 1.45 if aan else 0.0
 	slee_gaat.emit(aan)
@@ -741,6 +782,8 @@ func _rijd(delta: float) -> void:
 		if _paard_speler.current_animation != wat:
 			_paard_speler.play(wat, 0.5)
 		_paard_speler.speed_scale = (_slee_snelheid / 1.65 if loopt else 0.6) * float(Engine.get_meta("tempo", 1.0))
+	_slee_hinder[0][0] = Vector2(_slee.position.x, _slee.position.z) if slee_staat() else Vector2(-100, 0)
+	_slee_hinder[1][0] = Vector2(_paard.position.x, _paard.position.z) if slee_staat() else Vector2(-100, 0)
 	Poppetje.slee = (_slee.position + _paard.position) / 2 if _slee_snelheid > 0.05 else Vector3(-100, 0, 0)
 	Poppetje.slee_richting = (_paard.position - _slee.position).normalized()
 

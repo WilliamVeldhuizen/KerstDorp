@@ -5,14 +5,16 @@ extends Node
 ##   godot --path godot3d -- --venster              in een venster van 1280x720
 ##   godot --path godot3d -- --dorp 2               1 Hollands, 2 Giethoorn, 3 Alpen, 4 Breestraat
 ##   godot --path godot3d -- --wissel 10            elke 10 minuten het volgende dorp
-##   godot --path godot3d -- --scene sneeuwpop      begin met: sneeuwpop, sneeuwballen, slee, koor, valpartij
+##   godot --path godot3d -- --scene sneeuwpop      begin met: sneeuwpop, sneeuwballen, slee, koor, valpartij,
+##                                                  lantaarns, hond, kat, oliebollen
 ##   godot --path godot3d -- --foto uitvoer/3d.png  schermafdruk(ken), met --reeks N --elke S
 ##   godot --path godot3d -- --demo                 alles 2x zo snel, en geluid ook na 23:00
 ##   godot --path godot3d -- --camera 2             ander standpunt (1 dorp, 2 plein, 3 rechts, 4 links, 5 van boven, 6 vooraan)
 ##   godot --path godot3d -- --licht                lichter voor een zwakke videokaart
 ##   godot --path godot3d -- --geen-filter          zonder het geschilderde filter
 ##   godot --path godot3d -- --stil                 zonder geluid
-## Toetsen: spatie/backspace volgende/vorige dorp, 1-6 standpunt, pijltjes draaien, plus/min zoomen,
+## Toetsen: pijl omlaag/omhoog volgende/vorige dorp, spatie nieuw verhaal, 1-6 standpunt,
+## pijl links/rechts draaien, page up/down kantelen, plus/min zoomen,
 ## F filter aan/uit, F12 schermafdruk, Escape stopt.
 
 const Dorp := preload("res://dorp.gd")
@@ -73,6 +75,7 @@ func _laad(nr: int) -> void:
 	_dorp.licht = _args.has("licht")
 	_dorp.eerste_scene = str(_args.get("scene", ""))
 	_dorp.zegt.connect(_ballon)
+	_dorp.verhaal_begint.connect(_toon_naam)
 	_dorp.slee_gaat.connect(func(rijdt: bool) -> void:
 		if _geluid:
 			_geluid.belletjes(rijdt))
@@ -80,8 +83,12 @@ func _laad(nr: int) -> void:
 	_dorp.kies_standpunt(int(_args.get("camera", 1)) - 1)
 	if _geluid:
 		_geluid.belletjes(false)
-	_naam.text = "%d/%d  %s" % [_nr + 1, Dorp.DORPEN.size(), Dorp.DORPEN[_nr][1]]
-	_naam_klok = 3.0 if _foto == "" else 0.0
+	_toon_naam("%d/%d  %s" % [_nr + 1, Dorp.DORPEN.size(), Dorp.DORPEN[_nr][1]])
+
+
+func _toon_naam(tekst: String) -> void:
+	_naam.text = tekst
+	_naam_klok = 3.5 if _foto == "" else 0.0
 
 
 func _process(delta: float) -> void:
@@ -118,10 +125,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	var k: Key = event.keycode
 	if k == KEY_ESCAPE:
 		get_tree().quit()
-	elif k == KEY_SPACE:
+	elif k == KEY_DOWN:
 		_laad(_nr + 1)
-	elif k == KEY_BACKSPACE:
+	elif k == KEY_UP:
 		_laad(_nr - 1)
+	elif k == KEY_SPACE:
+		for b in _ballonnen.get_children():
+			b.queue_free()
+		_dorp.nieuw_verhaal()
 	elif k == KEY_F12:
 		_bewaar(_wortel.path_join("uitvoer/3d_%s.png" % Time.get_time_string_from_system().replace(":", "")))
 	elif k == KEY_F:

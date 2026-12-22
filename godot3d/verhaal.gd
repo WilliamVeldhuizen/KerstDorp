@@ -1,10 +1,17 @@
 extends Node
 ## Kleine verhaaltjes in het 3D-dorp. Er speelt er altijd maar een tegelijk; daartussen is het rustig.
-## Kiezen: --scene sneeuwpop, sneeuwballen, slee, koor, valpartij (anders wisselen ze af).
+## Kiezen: --scene <naam uit TITELS>; anders wisselen ze af. Spatie begint meteen een ander verhaal.
 
 const Bouwer := preload("res://bouwer.gd")
 const Poppetje := preload("res://poppetje.gd")
 
+const TITELS := {
+	"sneeuwpop": "Een sneeuwpop bouwen", "sneeuwballen": "Sneeuwballengevecht", "slee": "Een rondje met de arrenslee",
+	"koor": "Het koor zingt", "valpartij": "Glad ijs", "lantaarns": "De lantaarnopsteker", "hond": "De hond en de worst",
+	"kat": "De kat in de kerstboom", "oliebollen": "In de rij voor oliebollen",
+}
+
+signal begint(naam: String)
 signal zegt(wie: Node3D, tekst: String, seconden: float)
 
 var dorp: Node3D
@@ -12,55 +19,112 @@ var kinderen: Array = []
 var meneer: Node3D
 var schaatsers: Array = []
 var koor: Array = []
+var wandelaars: Array = []
+var kraam: Node3D                          # waar de rij voor oliebollen staat
+var koopman: Node3D
 var poppenplek := Vector3.INF
 var gevecht := Vector3.INF                 # midden van het sneeuwballengevecht
 var eerst := ""
 var _rng := RandomNumberGenerator.new()
 var _pop: Node3D                           # de sneeuwpop die er nu staat
-var _laatste := ""
+var _pop_klaar := false
+var _gehad: Array = []
+var _spullen: Array = []
+var _hoed_van: Node3D                      # waar de hoed van meneer hoort, zolang hij los is
+var _hoed_stand := Transform3D.IDENTITY
 
 
-func begin() -> void:
+func begin(meteen := false) -> void:
 	_rng.randomize()
-	if gevecht != Vector3.INF:
+	if gevecht != Vector3.INF and not meteen:
 		_maak_walletjes()
-	_draai()
+	_draai(meteen)
 
 
-func _draai() -> void:
-	await _wacht(2.0 if eerst != "" else 6.0)
+## Neemt mensen, plekken en de sneeuwpop over van het vorige verhaal (na spatie).
+func neem_over(oud: Node) -> void:
+	_pop_klaar = oud.get("_pop") != null
+	for wat: String in ["dorp", "kinderen", "meneer", "schaatsers", "koor", "wandelaars", "kraam", "koopman", "poppenplek", "gevecht", "_pop", "_gehad"]:
+		set(wat, oud.get(wat))
+
+
+## Midden in een verhaal ophouden: spullen weg, hoed terug, iedereen weer gewoon aan de wandel.
+func stop() -> void:
+	for n in _spullen:
+		if is_instance_valid(n):
+			n.queue_free()
+	if _pop and not _pop_klaar:
+		_pop.queue_free()
+		_pop = null
+	if _hoed_van:
+		meneer.hoed.reparent(_hoed_van)
+		meneer.hoed.transform = _hoed_stand
+		_hoed_van = null
+	for p in kinderen + wandelaars + [meneer]:
+		if p.rol == "speel":
+			p.laat_los()
+	for p in schaatsers:
+		p.gevallen = 0.0
+	for p in koor:
+		p.rol = "stil"
+	for l in dorp.lantaarns:
+		_lantaarn(l, 1.0)
+	dorp.hond_los = false
+	if dorp.heeft_slee():
+		dorp.slee_rijdt(false)
+
+
+## Een los voorwerp dat verdwijnt als het verhaal wordt afgebroken.
+func _ding(ouder: Node3D, plek: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.position = plek
+	ouder.add_child(n)
+	_spullen.append(n)
+	return n
+
+
+func _keuzes() -> Array:
+	var k: Array = []
+	if poppenplek != Vector3.INF:
+		k.append("sneeuwpop")
+	if gevecht != Vector3.INF:
+		k.append("sneeuwballen")
+	if dorp.heeft_slee():
+		k.append("slee")
+	if not koor.is_empty():
+		k.append("koor")
+	if not schaatsers.is_empty():
+		k.append("valpartij")
+	if dorp.lantaarns.size() >= 3:
+		k.append("lantaarns")
+	if dorp.hond:
+		k.append("hond")
+	if dorp.boom != Vector3.INF:
+		k.append("kat")
+	if kraam and wandelaars.size() >= 3:
+		k.append("oliebollen")
+	return k
+
+
+func _draai(meteen: bool) -> void:
+	await _wacht(0.2 if meteen else (2.0 if eerst != "" else 6.0))
 	while true:
-		var keus: Array = []
-		if poppenplek != Vector3.INF:
-			keus.append("sneeuwpop")
-		if gevecht != Vector3.INF:
-			keus.append("sneeuwballen")
-		if dorp.heeft_slee():
-			keus.append("slee")
-		if not koor.is_empty():
-			keus.append("koor")
-		if not schaatsers.is_empty():
-			keus.append("valpartij")
+		var keus := _keuzes()
 		if keus.is_empty():
 			return
 		var wat: String = eerst if eerst in keus else ""
 		eerst = ""
-		if wat == "":
-			keus.erase(_laatste)
-			wat = keus.pick_random() if not keus.is_empty() else _laatste
-		_laatste = wat
+		if wat == "":                            # eerst alles een keer, dan pas herhalen
+			var nog := keus.filter(func(k: String) -> bool: return k not in _gehad)
+			if nog.is_empty():
+				nog = keus.filter(func(k: String) -> bool: return k != _gehad.back())
+				_gehad = [_gehad.back()]
+			wat = nog.pick_random()
+		_gehad.append(wat)
 		print("scene: ", wat)
-		match wat:
-			"sneeuwpop":
-				await _scene_sneeuwpop()
-			"sneeuwballen":
-				await _scene_sneeuwballen()
-			"slee":
-				await _scene_slee()
-			"koor":
-				await _scene_koor()
-			"valpartij":
-				await _scene_valpartij()
+		begint.emit(TITELS[wat])
+		await call("_scene_" + wat)
+		_spullen = _spullen.filter(func(n) -> bool: return is_instance_valid(n))
 		await _wacht(_rng.randf_range(12.0, 25.0))
 
 
@@ -92,6 +156,7 @@ func _scene_sneeuwpop() -> void:
 		k[0].gebaar = "duw"
 		var oud := _pop
 		_pop = null
+		_spullen.append(oud)
 		var t := _tween()
 		t.tween_property(oud, "scale", Vector3(1.35, 0.12, 1.35), 2.4).set_ease(Tween.EASE_IN)
 		await _wacht(2.6)
@@ -100,6 +165,7 @@ func _scene_sneeuwpop() -> void:
 	pop.position = poppenplek
 	dorp.add_child(pop)
 	_pop = pop
+	_pop_klaar = false
 	zegt.emit(k[0], "Kom, we maken een sneeuwpop!", 3.0)
 	var stralen := [0.72, 0.52, 0.36]
 	var hoogtes := [0.6, 1.5, 2.16]
@@ -114,8 +180,7 @@ func _scene_sneeuwpop() -> void:
 				k[j].stuur(poppenplek + Vector3(-1.0 + j * 1.0, 0, 1.9), poppenplek, 1.0)
 		await _allemaal_er([kind])
 		kind.gebaar = "buk"
-		var bal := Node3D.new()
-		dorp.add_child(bal)
+		var bal := _ding(dorp, Vector3.ZERO)
 		var b := Bouwer.new()
 		b.bol(1.0, Vector3.ZERO, Bouwer.VERS)
 		for q in 7:                              # bobbels, zodat je de bal ziet rollen
@@ -145,6 +210,7 @@ func _scene_sneeuwpop() -> void:
 			t.tween_property(bal, "position", poppenplek + Vector3(0, hoogtes[i], 0), 0.5).set_trans(Tween.TRANS_SINE)
 			await _wacht(1.8)
 		bal.reparent(pop)
+		_spullen.erase(bal)
 		kind.gebaar = ""
 		kind.stuur(poppenplek + Vector3(-1.5 + i * 1.5, 0, 1.75), poppenplek, 1.0)
 	await _allemaal_er(k)
@@ -157,6 +223,7 @@ func _scene_sneeuwpop() -> void:
 		await _wacht(1.3)
 		k[stap % 3].gebaar = ""
 		stap += 1
+	_pop_klaar = true
 	zegt.emit(k[1], ["Hij heet Sjaak!", "Wat een mooie neus!", "Hij lijkt op opa!", "Klaar! Mooi hè?"].pick_random(), 3.5)
 	for p in k:
 		p.gebaar = "juich"
@@ -247,7 +314,8 @@ func _scene_sneeuwballen() -> void:
 	var hoed: Node3D = meneer.hoed
 	await _gooi(raak, hoed.global_position + Vector3(0, 0.45, 0))
 	var thuis := hoed.get_parent()
-	var gewoon := hoed.transform
+	_hoed_van = thuis
+	_hoed_stand = hoed.transform
 	hoed.reparent(dorp)
 	var landing := meneer.position + Vector3(-1.5, 0.08, 0.7)
 	var t := _tween()
@@ -266,7 +334,8 @@ func _scene_sneeuwballen() -> void:
 	meneer.gebaar = "buk"
 	await _wacht(1.2)
 	hoed.reparent(thuis)
-	hoed.transform = gewoon
+	hoed.transform = _hoed_stand
+	_hoed_van = null
 	meneer.gebaar = ""
 	meneer.kijk(raak.position)
 	await _wacht(1.0)
@@ -289,8 +358,7 @@ func _gooi(wie: Node3D, naar: Vector3) -> void:
 	await _wacht(0.75)
 	wie.gebaar = "gooi"
 	await _wacht(0.1)
-	var bal := Node3D.new()
-	dorp.add_child(bal)
+	var bal := _ding(dorp, Vector3.ZERO)
 	var b := Bouwer.new()
 	b.bol(0.13, Vector3.ZERO, Bouwer.VERS)
 	b.klaar(bal)
@@ -370,3 +438,272 @@ func _scene_valpartij() -> void:
 	t = _tween()
 	t.tween_property(p, "gevallen", 0.0, 1.4)
 	await _wacht(1.6)
+
+
+# --- lantaarnopsteker --------------------------------------------------------------------------
+
+func _lantaarn(paal: Node3D, aan: float) -> void:
+	var lamp: OmniLight3D = paal.get_meta("lamp")
+	lamp.light_energy = float(lamp.get_meta("energie")) * aan
+	(paal.get_meta("glas") as Node3D).visible = aan > 0.25
+
+
+func _scene_lantaarns() -> void:
+	zegt.emit(meneer, "Hoei, wat een wind!", 2.5)
+	await _wacht(1.2)
+	for l in dorp.lantaarns:                    # een voor een uitgewaaid
+		_tween().tween_method(func(v: float) -> void: _lantaarn(l, v), 1.0, 0.0, 0.7)
+		await _wacht(0.35)
+	await _wacht(1.0)
+	zegt.emit(meneer, "Geen zorgen, ik heb een vlammetje.", 3.2)
+	var stok: Node3D = meneer.in_hand()
+	_spullen.append(stok)
+	var b := Bouwer.new()
+	b.balk(Vector3(0, -0.9, 0), Vector3(0, 0.95, 0), 0.02, Bouwer.HOUT)
+	b.bol(0.05, Vector3(0, -0.95, 0), [Color(1.0, 0.72, 0.3), Bouwer.LICHT, false])
+	b.klaar(stok)
+	var nog: Array = dorp.lantaarns.duplicate()
+	while not nog.is_empty():                   # steeds naar de dichtstbijzijnde
+		nog.sort_custom(func(a, c) -> bool: return a.position.distance_to(meneer.position) < c.position.distance_to(meneer.position))
+		var l: Node3D = nog.pop_front()
+		var kant: Vector3 = (meneer.position - l.position).normalized() * 1.05
+		meneer.stuur(l.position + Vector3(kant.x, 0, kant.z), l.position, 1.9)
+		await _allemaal_er([meneer], 14.0)
+		meneer.gebaar = "steek"
+		await _wacht(1.1)
+		_tween().tween_method(func(v: float) -> void: _lantaarn(l, v), 0.0, 1.0, 0.9)
+		await _wacht(0.9)
+		meneer.gebaar = ""
+	zegt.emit(meneer, "Zo. Weer licht in de duisternis.", 3.0)
+	await _wacht(3.0)
+	stok.queue_free()
+	meneer.laat_los()
+
+
+# --- hond en worst -----------------------------------------------------------------------------
+
+func _worst(n: Node3D) -> void:
+	var b := Bouwer.new()
+	for i in 5:
+		b.bol(0.085, Vector3(0, -0.07 - i * 0.2, 0), [Color(0.55, 0.20, 0.13), 0, false], Vector3(0.85, 1.35, 0.85))
+	b.klaar(n)
+
+
+## De hond draaft in een rechte lijn naar een plek.
+func _hond_naar(doel: Vector3, tempo: float) -> void:
+	var h: Node3D = dorp.hond
+	var weg := 0.0
+	while Vector2(h.position.x - doel.x, h.position.z - doel.z).length() > 0.15:
+		await get_tree().process_frame
+		var dt := minf(get_process_delta_time(), 0.1) * float(Engine.get_meta("tempo", 1.0))
+		var d := doel - h.position
+		d.y = 0
+		h.position += d.normalized() * minf(tempo * dt, d.length())
+		weg += tempo * dt
+		h.position.y = absf(sin(weg * 3.2)) * 0.13
+		h.rotation.y = lerp_angle(h.rotation.y, atan2(d.x, d.z), minf(1.0, dt * 9.0))
+	h.position.y = 0.0
+
+
+func _rond_boom(hoek: float) -> Vector3:
+	return dorp.boom + Vector3(cos(hoek) * 5.0, 0, sin(hoek) * 3.7)
+
+
+func _scene_hond() -> void:
+	var h: Node3D = dorp.hond
+	meneer.stuur(_rond_boom(1.0), dorp.boom + Vector3(0, 0, 12), 1.4)
+	await _allemaal_er([meneer])
+	var worst: Node3D = meneer.in_hand()
+	_spullen.append(worst)
+	_worst(worst)
+	zegt.emit(meneer, "Mmm, een lekkere worst voor vanavond.", 3.2)
+	await _wacht(2.6)
+	dorp.hond_los = true
+	h.visible = true
+	await _hond_naar(_rond_boom(0.62), 3.0)
+	await _hond_naar(meneer.position + Vector3(0.5, 0, 0.35), 2.4)
+	worst.queue_free()
+	var buit := _ding(h, Vector3(0, 0.66, 0.72))
+	_worst(buit)
+	buit.rotation = Vector3(-1.1, 0, 0.5)
+	meneer.gebaar = "schrik"
+	zegt.emit(meneer, "Hé! Mijn worst! Kom terug!", 3.0)
+	# een rondje om de boom, meneer erachteraan
+	for i in range(1, 17):
+		var hoek := 1.0 + i * TAU / 15.0
+		meneer.stuur(_rond_boom(hoek - 0.75), h.position, 2.7)
+		await _hond_naar(_rond_boom(hoek), 2.9)
+	var bij: Node3D = kinderen[0]
+	await _hond_naar(_rond_boom(1.7) + Vector3(0, 0, 1.4), 2.6)
+	bij.stuur(h.position + Vector3(-1.1, 0, 0.4), h.position, 1.5)
+	meneer.stuur(h.position + Vector3(1.5, 0, 0.3), h.position, 1.0)
+	await _allemaal_er([bij, meneer], 12.0)
+	zegt.emit(meneer, "Pff... poeh...", 2.0)
+	await _wacht(2.2)
+	zegt.emit(bij, "Hij had gewoon honger, meneer.", 2.8)
+	for i in 5:                                 # de worst wordt steeds kleiner
+		buit.scale = Vector3.ONE * (1.0 - i * 0.2)
+		await _wacht(0.6)
+	buit.queue_free()
+	zegt.emit(meneer, "Vooruit dan. Het is kerst.", 3.0)
+	await _wacht(3.2)
+	dorp.hond_los = false
+	bij.laat_los()
+	meneer.laat_los()
+
+
+# --- kat in de kerstboom -----------------------------------------------------------------------
+
+func _maak_kat(n: Node3D) -> void:
+	var b := Bouwer.new()
+	var vacht := [Color(0.72, 0.40, 0.16), 0, false]
+	b.kussen(Vector3(0.22, 0.24, 0.46), Vector3(0, 0.3, 0), vacht, Vector3.ZERO, 0.1)
+	b.bol(0.15, Vector3(0, 0.5, 0.24), vacht)
+	b.bol(0.09, Vector3(0, 0.45, 0.34), [Color(0.85, 0.78, 0.66), 0, false])
+	for s: float in [-1.0, 1.0]:
+		b.cil(0.06, 0.0, 0.13, Vector3(s * 0.085, 0.6, 0.23), vacht, 5)
+		b.bol(0.024, Vector3(s * 0.06, 0.53, 0.375), [Color(0.45, 0.75, 0.25), Bouwer.LICHT, false])
+		for z: float in [-0.15, 0.15]:
+			b.cil(0.04, 0.045, 0.22, Vector3(s * 0.07, 0, z), vacht, 6)
+	b.balk(Vector3(0, 0.36, -0.2), Vector3(0.05, 0.72, -0.36), 0.035, vacht)
+	b.klaar(n)
+
+
+func _maak_ladder(voet: Vector3, top: Vector3) -> Node3D:
+	var n := _ding(dorp, Vector3.ZERO)
+	var b := Bouwer.new()
+	var hout := [Color(0.50, 0.35, 0.21), Bouwer.PLANKEN, false]
+	for x: float in [-0.3, 0.3]:
+		b.balk(voet + Vector3(x, 0, 0), top + Vector3(x * 0.85, 0.35, 0), 0.05, hout)
+	var sporten := int(voet.distance_to(top) / 0.32)
+	for i in range(1, sporten + 1):
+		var p := voet.lerp(top, i / float(sporten))
+		b.balk(p - Vector3(0.28, 0, 0), p + Vector3(0.28, 0, 0), 0.032, hout)
+	b.klaar(n)
+	return n
+
+
+## Klimt langs de ladder; de kat gaat mee als hij die al vast heeft.
+func _klim(van: Vector3, naar: Vector3, kat: Node3D) -> void:
+	var t := 0.0
+	var duur := van.distance_to(naar) / 0.75
+	meneer.gebaar = "klim"
+	while t < 1.0:
+		await get_tree().process_frame
+		t = minf(1.0, t + minf(get_process_delta_time(), 0.1) * float(Engine.get_meta("tempo", 1.0)) / duur)
+		meneer.position = van.lerp(naar, t)
+		meneer._doel = meneer.position
+		if kat:
+			kat.position = meneer.position + Vector3(0.42, 1.35, 0.1)
+
+
+func _scene_kat() -> void:
+	var s: float = dorp.boom_hoogte / 8.5
+	var boom: Vector3 = dorp.boom
+	var hoog: float = dorp.boom_hoogte * 0.4
+	var straal := lerpf(2.95, 0.3, clampf((hoog / s - 0.95) / 6.7, 0.0, 1.0)) * s
+	var tak := boom + Vector3(0.5, hoog, straal + 0.05)
+	var kat := _ding(dorp, tak)
+	_maak_kat(kat)
+	var kind: Node3D = kinderen[1]
+	var vriend: Node3D = kinderen[2]
+	var voor := boom + Vector3(0, 0, 2.95 * s + 1.5)
+	kind.stuur(voor + Vector3(-1.5, 0, 0.5), tak, 1.5)
+	vriend.stuur(voor + Vector3(-2.4, 0, 0.1), tak, 1.5)
+	await _allemaal_er([kind, vriend])
+	zegt.emit(kat, "Miauw!", 2.2)
+	await _wacht(1.6)
+	kind.gebaar = "wijs"
+	zegt.emit(kind, "Poekie zit in de kerstboom!", 3.0)
+	var voet := boom + Vector3(0.05, 0, 2.95 * s + 0.75)
+	meneer.stuur(voet + Vector3(0, 0, 0.35), tak, 1.7)
+	await _allemaal_er([meneer], 25.0)
+	zegt.emit(meneer, "Rustig maar, ik haal hem wel.", 2.8)
+	var top := Vector3(voet.x, hoog, boom.z + straal + 0.3)
+	var ladder := _maak_ladder(voet, top)
+	ladder.scale = Vector3(1, 0.02, 1)
+	_tween().tween_property(ladder, "scale", Vector3.ONE, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await _wacht(1.6)
+	kind.gebaar = ""
+	var onder := voet + Vector3(0, 0, 0.35)
+	var boven := voet.lerp(top, 0.62) + Vector3(0, 0, 0.4)
+	await _klim(onder, boven, null)
+	zegt.emit(kat, "Mrrr...", 2.0)
+	await _wacht(1.4)
+	_tween().tween_property(kat, "position", boven + Vector3(0.42, 1.35, 0.1), 0.6)
+	await _wacht(0.8)
+	await _klim(boven, onder, kat)
+	meneer.position.y = 0.0
+	meneer.gebaar = ""
+	var grond := kind.position + Vector3(0.75, 0, 0.2)
+	_tween().tween_property(kat, "position", grond, 0.7).set_trans(Tween.TRANS_SINE)
+	await _wacht(0.9)
+	kat.rotation.y = -PI / 2
+	kind.gebaar = "juich"
+	vriend.gebaar = "juich"
+	zegt.emit(kind, "Poekie! Dank u wel, meneer!", 3.0)
+	await _wacht(3.0)
+	ladder.queue_free()
+	meneer.laat_los()
+	vriend.laat_los()
+	# samen naar huis, de kat achter het kind aan
+	var huizen: Array = kind.deuren.filter(kind._in_gebied)
+	if not huizen.is_empty():
+		huizen.sort_custom(func(a: Vector3, c: Vector3) -> bool: return a.distance_to(kind.position) < c.distance_to(kind.position))
+		kind.stuur(huizen[0], Vector3.INF, 1.3)
+		var over := 25.0
+		while over > 0.0 and not kind.aangekomen():
+			await get_tree().process_frame
+			over -= minf(get_process_delta_time(), 0.1) * float(Engine.get_meta("tempo", 1.0))
+			dorp._volg(kat, kind, 0.9, 0.0)
+	kat.queue_free()
+	kind.laat_los()
+
+
+# --- in de rij voor oliebollen -----------------------------------------------------------------
+
+func _rijplek(i: int) -> Vector3:
+	return kraam.to_global(Vector3(0.1 - i * 0.85, 0, 2.25))
+
+
+func _scene_oliebollen() -> void:
+	var voor := kraam.global_position
+	var rij := wandelaars.duplicate()
+	rij.sort_custom(func(a, c) -> bool: return a.position.distance_to(voor) < c.position.distance_to(voor))
+	rij = rij.slice(0, 5)
+	zegt.emit(koopman, "Verse oliebollen! Warm uit de pan!", 3.2)
+	for i in rij.size():
+		rij[i].stuur(_rijplek(i), _rijplek(i - 1) if i > 0 else voor, 1.5)
+		await _wacht(0.8)
+	await _allemaal_er(rij, 25.0)
+	var teksten := ["Twee met poedersuiker, graag!", "Voor mij met krenten.", "Een zak vol, het is koud!", "Doe mij er ook maar een."]
+	var klaar: Array = []
+	while not rij.is_empty():
+		var p: Node3D = rij.pop_front()
+		if rij.is_empty():
+			zegt.emit(koopman, "Dit is de allerlaatste!", 2.6)
+			await _wacht(2.8)
+			zegt.emit(p, "Oef, net op tijd.", 2.4)
+		else:
+			zegt.emit(p, teksten[klaar.size() % teksten.size()], 2.6)
+		await _wacht(2.4)
+		var bol: Node3D = p.in_hand()
+		_spullen.append(bol)
+		var b := Bouwer.new()
+		b.bol(0.1, Vector3(0, -0.08, 0.05), [Color(0.58, 0.35, 0.15), 0, false])
+		b.bol(0.075, Vector3(0, -0.03, 0.08), [Color(0.93, 0.92, 0.90), 0, false])
+		b.klaar(bol)
+		# opzij om te eten, en de rij schuift op
+		p.stuur(kraam.to_global(Vector3(1.3 + klaar.size() * 0.75, 0, 2.6 + 0.35 * (klaar.size() % 2))), _rijplek(1), 1.0)
+		klaar.append(p)
+		for i in rij.size():
+			rij[i].stuur(_rijplek(i), _rijplek(i - 1) if i > 0 else voor, 1.0)
+		await _wacht(1.8)
+		p.gebaar = "eet"
+	zegt.emit(klaar[0], "Heerlijk!", 2.2)
+	await _wacht(3.5)
+	for p: Node3D in klaar:
+		p.laat_los()
+	for n in _spullen:
+		if is_instance_valid(n):
+			n.queue_free()
