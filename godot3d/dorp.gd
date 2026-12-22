@@ -8,6 +8,7 @@ const Gebouwen := preload("res://gebouwen.gd")
 const Plein := preload("res://plein.gd")
 const Streken := preload("res://streken.gd")
 const Jaarsveld := preload("res://jaarsveld.gd")
+const Utrecht := preload("res://utrecht.gd")
 const Poppetje := preload("res://poppetje.gd")
 const Verhaal := preload("res://verhaal.gd")
 const Koppen := preload("res://koppen.gd")
@@ -32,6 +33,8 @@ const DORPEN := [
 	["avercamp", "IJspret van Avercamp"],
 	["jaarsveld", "De Kerkstraat, Jaarsveld"],
 	["slotgracht", "De slotgracht van Jaarsveld"],
+	["domplein", "Het Domplein, Utrecht"],
+	["neude", "De Neude, Utrecht"],
 ]
 
 const EILANDEN := {                              # dorpen aan het water: het land, de rest is ijs
@@ -47,6 +50,8 @@ const BANEN := {                                 # sleebaan: midden x, z, straal
 	"lapland": [Vector4(0.0, 8.2, 7.0, 4.9), 0.0],
 	"victoriaans": [Vector4(0.0, 8.8, 4.8, 4.6), 7.0],
 	"peperkoek": [Vector4(-12.2, 7.0, 6.4, 4.7), 0.0],
+	"domplein": [Vector4(-1.4, 9.6, 4.2, 3.4), 6.0],
+	"neude": [Vector4(-7.0, 8.6, 5.0, 3.9), 2.6],
 	"noordpool": [Vector4(-1.4, 6.4, 4.0, 3.4), 3.2],
 	"jaarsveld": [Vector4(6.0, 0.0, 4.6, 7.2), 3.8],          # door de Kerkstraat, om het verenigingsgebouw heen
 }
@@ -1181,6 +1186,72 @@ func _bouw_slotgracht() -> void:
 		p.begin_op_ijs(i * TAU / 4 + 0.4, 0.95)
 	_pop("kijk", Vector3(8.0, 1.05, -1.2), Vector3(3, 0, 12), _kleding(11))      # op de brug
 	_pop("kijk", Vector3(9.0, 1.05, -1.2), Vector3(12, 0, 12), _kleding(6))
+
+
+## Het Domplein vanaf de zuidkant: links de Domtoren, dan het gat waar het schip in 1674 omwaaide (daar staat de kerstboom),
+## dan het transept en het koor van de Domkerk en rechts het Academiegebouw met Jan van Nassau ervoor.
+func _bouw_domplein() -> void:
+	var dom := _plek(-11.6, -2.6)
+	dom.scale = Vector3.ONE * 0.97                             # zo past het kruis er nog net op
+	_wijzers = Utrecht.domtoren(dom, _uit)
+	Utrecht.domkerk(_plek(0.6, -4.4), _uit)
+	Utrecht.academiegebouw(_plek(16.8, -3.6), _uit)
+	Huis.pand(_plek(-24.4, 0.6, 10), {"soort": "klok", "breedte": 4.6, "verdiepingen": 2, "muur": Color(0.46, 0.23, 0.17), "deur": Color(0.14, 0.24, 0.19), "zaad": 71}, _uit)
+	Huis.pand(_plek(-19.5, -0.6, 4), {"soort": "hals", "breedte": 4.4, "verdiepingen": 2, "muur": Color(0.52, 0.30, 0.21), "deur": Color(0.35, 0.12, 0.10), "winkel": Color(0.17, 0.31, 0.22), "zaad": 72}, _uit)
+	_achterrij([[-20.0, -11.0, "trap", Color(0.44, 0.26, 0.19)], [-8.0, -12.0, "hals", Color(0.48, 0.30, 0.22)], [-3.6, -12.4, "trap", Color(0.42, 0.24, 0.18)], [23.0, -11.0, "klok", Color(0.46, 0.28, 0.20)]])
+	var jan := _plek(8.6, 3.4, -8)
+	jan.scale = Vector3.ONE * 1.15
+	Utrecht.jan_van_nassau(jan)
+	_hinder(8.6, 3.4, 1.6)
+	Utrecht.runensteen(_plek(-8.0, 1.0, 14))
+	_hinder(-8.0, 1.0, 1.1)
+	_kijkplek(7.2, 5.0, 8.6, 3.4)
+	_kijkplek(-7.2, 2.6, -8.0, 1.0)
+	_plein(false, {
+		"boom": [-3.6, 1.0, 9.0], "kramen": [[-18.4, 4.8, 26.0, 0], [-13.4, 3.4, 8.0, 3], [13.4, 4.4, -10.0, 2], [18.8, 6.4, -34.0, 4]], "bij": 0,
+		"orgel": [15.6, 12.4, -40.0], "pomp": [], "vijver": [], "kaal": [[-7.6, -4.6], [-15.6, 0.4], [-20.8, 12.8], [21.4, 13.4]],
+		"sparren": [[-22.4, 6.8, 3.0], [22.6, 9.6, 3.2], [0.0, 0.0, 2.0], [6.2, -0.6, 2.0]],
+		"palen": [[-10.4, 4.6], [1.6, 4.2], [11.0, 5.4], [-15.4, 8.6], [15.0, 8.0], [-14.0, 14.4]], "slingers": [0, 1],
+		"spul": [["bank", 5.4, 1.6], ["bank", -15.8, 11.4], ["kist", -21.0, 3.4], ["mand", 16.2, 3.2], ["ton", 21.0, 4.6]],
+		"koor": [3.2, -1.0], "kinderen": [-2.6, 9.2], "gevecht": [-1.4, 9.6], "praat": [4.2, 9.4], "pop": [-6.4, 9.6],
+	})
+
+
+## De Neude: links de cafégevels met lichtjes en de Domtoren erachter, rechts het oude hoofdpostkantoor. In het echt staan die
+## aan verschillende kanten van het plein. De haas op zijn rots staat in het midden; de ijsbaan is verzonnen.
+func _bouw_neude() -> void:
+	Utrecht.boogpand(_plek(-23.0, 0.6, 8), _uit)
+	var x := -17.5
+	for c: Dictionary in [
+		{"breedte": 4.4, "hoogte": 5.9, "muur": Color(0.52, 0.10, 0.08), "pui": Color(0.70, 0.66, 0.56), "zeil": Color(0.16, 0.24, 0.42), "zaad": 81},
+		{"breedte": 4.6, "hoogte": 7.0, "soort": "punt", "muur": Color(0.50, 0.08, 0.07), "pui": Color(0.36, 0.07, 0.06), "zeil": Color(0.16, 0.24, 0.42), "zaad": 82},
+		{"breedte": 4.8, "hoogte": 7.8, "muur": Color(0.45, 0.10, 0.08), "pui": Color(0.08, 0.17, 0.13), "zeil": Color(0.12, 0.27, 0.19), "zaad": 83},
+		{"breedte": 5.0, "hoogte": 6.6, "muur": Color(0.36, 0.22, 0.16), "pui": Color(0.76, 0.73, 0.65), "zeil": Color(0.62, 0.57, 0.48), "deur": Color(0.40, 0.08, 0.07), "zaad": 84}]:
+		Utrecht.cafe(_plek(x, -1.0), c, _uit)
+		x += float(c["breedte"]) + 0.05
+	_wijzers = Utrecht.domtoren(_plek(-3.2, -15.0, 0, 0.4), _uit)
+	Utrecht.postkantoor(_plek(2.6, -2.2, -3), _uit)
+	Huis.pand(_plek(20.0, -0.6, -14), {"soort": "trap", "breedte": 4.6, "verdiepingen": 2, "muur": Color(0.48, 0.25, 0.18), "deur": Color(0.14, 0.24, 0.19), "winkel": Color(0.50, 0.13, 0.10), "zaad": 85}, _uit)
+	_achterrij([[-22.0, -11.0, "trap", Color(0.44, 0.26, 0.19)], [-14.0, -11.5, "hals", Color(0.48, 0.30, 0.22)], [22.5, -11.0, "klok", Color(0.46, 0.28, 0.20)]])
+	for p: Array in [[-16.4, 1.9, 2, Color(0.16, 0.24, 0.42)], [-11.8, 2.0, 2, Color(0.50, 0.10, 0.08)], [-3.6, 2.0, 2, Color(0.12, 0.27, 0.19)]]:
+		Utrecht.terras(_plek(p[0], p[1]), p[2], p[3], _uit, _rng)
+		_hinder(p[0], p[1], 1.0)
+		_hinder(p[0] + 2.3, p[1], 1.0)
+	Utrecht.haas(_plek(1.7, 3.6, 0))
+	_hinder(1.7, 3.6, 1.1)
+	_kijkplek(3.4, 4.6, 1.7, 3.6)
+	_kijkplek(-0.2, 3.6, 1.7, 3.6)
+	for i in 6:                                                # lichtjes kriskras over het plein, van café naar postkantoor
+		var a := Vector3(-15.4 + i * 3.2, 6.0, -0.4)
+		Huis.slinger(_uit, self, a, a + Vector3(3.2, 0.0, 0.0), 0.5, 0.34, Color(1.0, 0.76, 0.40))
+	_plein(false, {
+		"boom": [-7.0, 8.0, 8.6], "kramen": [[-20.4, 6.0, 38.0, 0], [7.6, 1.9, 0.0, 3], [14.8, 1.9, -6.0, 5], [19.0, 4.2, -26.0, 1]], "bij": 3,
+		"orgel": [-18.0, 12.6, 58.0], "pomp": [], "vijver": [11.8, 11.4], "zopie": [19.0, 9.4, -44.0],
+		"kaal": [[-7.2, 1.2], [20.8, 14.6], [-21.6, 9.6]], "sparren": [[8.8, 0.6, 1.9], [12.6, 0.4, 1.9], [22.8, 7.0, 3.4]],
+		"palen": [[-15.6, 4.6], [5.0, 3.0], [9.4, 5.4], [16.4, 6.6], [-14.6, 13.6], [6.2, 15.2]], "slingers": [0, 1],
+		"spul": [["bank", 6.6, 7.6], ["bank", 12.0, 6.4], ["kist", 17.0, 2.0], ["mand", 4.4, 1.6], ["ton", -21.4, 3.2]],
+		"koor": [10.4, 1.4], "kinderen": [1.0, 14.0], "gevecht": [2.6, 13.8], "praat": [4.2, 9.4], "pop": [-3.0, 15.4],
+	})
 
 
 ## Het plein. Zonder keuzes is dat het klassieke plein van het Hollandse dorp; elk ander dorp geeft in anders zijn eigen
