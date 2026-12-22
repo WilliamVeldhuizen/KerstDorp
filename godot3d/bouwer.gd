@@ -12,11 +12,11 @@ const LICHT := 5            # geeft zelf licht
 const SNEEUW := 6
 const METAAL := 7
 
-const WIT := [Color(0.93, 0.92, 0.88), EFFEN, true]
+const WIT := [Color(0.80, 0.76, 0.67), EFFEN, true]
 const VERS := [Color(0.93, 0.95, 1.0), SNEEUW, false]
-const HOUT := [Color(0.36, 0.22, 0.13), PLANKEN, true]
+const HOUT := [Color(0.40, 0.26, 0.16), PLANKEN, true]
 const ZWART := [Color(0.07, 0.08, 0.09), METAAL, true]
-const GOUD := [Color(0.95, 0.7, 0.25), METAAL, false]
+const GOUD := [Color(0.80, 0.58, 0.24), METAAL, false]
 
 static var _voorraad := {}
 static var _materiaal: ShaderMaterial

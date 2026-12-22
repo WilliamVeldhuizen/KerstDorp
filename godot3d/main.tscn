@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://dorp.gd" id="1"]
+[ext_resource type="Script" path="res://show.gd" id="1"]
 
-[node name="Dorp" type="Node3D"]
+[node name="Show" type="Node"]
 script = ExtResource("1")

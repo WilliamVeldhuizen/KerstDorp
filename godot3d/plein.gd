@@ -15,7 +15,7 @@ static func kraam(n: Node3D, kleur: Color, waar: Array, uit: Dictionary, rng: Ra
 	b.blok(Vector3(3.0, 1.6, 0.06), Vector3(0, 1.75, -0.75), [Color(0.48, 0.3, 0.17), 2, false])
 	# gestreept dak
 	for i in 10:
-		var k := kleur if i % 2 == 0 else Color(0.97, 0.95, 0.9)
+		var k := kleur if i % 2 == 0 else Color(0.84, 0.79, 0.69)
 		var x := -1.62 + 0.36 * i
 		b.blok(Vector3(0.36, 0.06, 2.15), Vector3(x, 2.58, 0.05), [k, 0, false], Vector3(0.3, 0, 0))
 		b.blok(Vector3(0.36, 0.28, 0.05), Vector3(x, 2.13, 1.08), [k, 0, false])
@@ -26,10 +26,14 @@ static func kraam(n: Node3D, kleur: Color, waar: Array, uit: Dictionary, rng: Ra
 		b.blok(Vector3(0.66, 0.14, 0.62), Vector3(bx, 1.1, 0.55), [Color(0.62, 0.42, 0.24), 2, false], Vector3(0.25, 0, 0))
 		var k: Color = waar[bak % waar.size()]
 		for i in 9:
-			b.bol(0.1, Vector3(bx - 0.2 + (i % 3) * 0.2, 1.24 - (i / 3) * 0.05, 0.36 + (i / 3) * 0.19), [k.lightened(rng.randf() * 0.2), 0, false])
+			b.bol(0.1, Vector3(bx - 0.2 + (i % 3) * 0.2, 1.24 - (i / 3) * 0.05, 0.36 + (i / 3) * 0.19), [k.lerp(Color(0.3, 0.2, 0.12), rng.randf() * 0.45), 0, false])
 	for i in 6:                                            # hangend aan de achterwand
 		b.bol(0.11, Vector3(-1.2 + i * 0.48, 1.95 - 0.1 * (i % 2), -0.62), [waar[i % waar.size()], 0, false])
-	b.blok(Vector3(0.6, 0.45, 0.5), Vector3(1.95, 0.22, 0.4), Bouwer.HOUT, Vector3(0, 0.3, 0))
+	Huis.spullen(b, ["mand", "ton", "kist"][rng.randi() % 3], Vector3(2.15, 0, 0.5), rng)
+	for x: float in [-1.3, 0.0, 1.3]:                        # schragen en touwwerk
+		b.balk(Vector3(x, 2.05, 1.05), Vector3(x + 0.12, 1.75, 1.05), 0.015, Bouwer.HOUT)
+	for i in 5:
+		b.bol(0.09, Vector3(-1.3 + i * 0.3, 1.04, 0.9), [Color(0.10, 0.24, 0.13), 0, false], Vector3(1.6, 0.7, 0.8))
 	b.klaar(n)
 	Huis.slinger(uit, n, Vector3(-1.75, 1.95, 1.12), Vector3(1.75, 1.95, 1.12), 0.05, 0.25, Color(1.0, 0.75, 0.3))
 	Huis.lamp(n, Vector3(0, 1.85, 0.5), Color(1.0, 0.72, 0.38), 2.4, 4.2)
@@ -39,24 +43,22 @@ static func kerstboom(n: Node3D, h: float, uit: Dictionary, rng: RandomNumberGen
 	var b := Bouwer.new()
 	var s := h / 8.5
 	b.cil(0.28 * s, 0.22 * s, 1.4 * s, Vector3.ZERO, Bouwer.HOUT, 8)
-	var lagen := 9 if groot else 6
+	var lagen := 13 if groot else 7
 	for l in lagen:
 		var t := float(l) / (lagen - 1)
 		var r := lerpf(2.9, 0.55, pow(t, 0.9)) * s
 		var y := (0.95 + t * 6.2) * s
-		var takken := int(lerpf(17, 7, t))
+		var takken := int(lerpf(34, 10, t))
 		for k in takken:                                   # elke tak: een hangende wig met sneeuw erop
 			var a := (k + 0.5 * (l % 2) + rng.randf_range(-0.12, 0.12)) * TAU / takken
 			var rr := r * rng.randf_range(0.9, 1.08)
-			var breed := r * TAU / takken * 0.62
+			var breed := r * TAU / takken * rng.randf_range(0.5, 0.75)
 			var uit_ := Vector3(cos(a), 0, sin(a))
 			var zij := Vector3(-sin(a), 0, cos(a))
-			var groen := Color(0.07, 0.34, 0.17).lerp(Color(0.13, 0.46, 0.22), rng.randf())
+			var groen := Color(0.07, 0.19, 0.12).lerp(Color(0.20, 0.34, 0.17), rng.randf())
 			var top := Vector3(0, y + 1.5 * s, 0)
 			var punt := uit_ * rr + Vector3(0, y - 0.25 * s, 0)
-			b.voeg(_tak(top, punt, zij * breed, 0.28 * s), Transform3D.IDENTITY, [groen, 0, false])
-			if rng.randf() < 0.6:
-				b.bol(1.0, uit_ * rr * 0.86 + Vector3(0, y + 0.1 * s, 0), Bouwer.VERS, Vector3.ONE * breed * rng.randf_range(0.42, 0.62) * Vector3(1, 0.5, 1))
+			b.voeg(_tak(top, punt, zij * breed, 0.28 * s), Transform3D.IDENTITY, [groen, 8, true])
 	b.klaar(n)
 	# kerstballen en lampjes in een spiraal
 	var ballen := Bouwer.new()
@@ -68,7 +70,7 @@ static func kerstboom(n: Node3D, h: float, uit: Dictionary, rng: RandomNumberGen
 		var a := t * TAU * (9.0 if groot else 5.0)
 		var p := Vector3(cos(a) * r, y, sin(a) * r)
 		if j % 5 == 2 and groot:
-			ballen.bol(0.15, p, [[Color(0.85, 0.08, 0.08), Color(0.95, 0.7, 0.2), Color(0.85, 0.88, 0.95)][j / 5 % 3], Bouwer.METAAL, false])
+			ballen.bol(0.13, p, [[Color(0.62, 0.08, 0.06), Color(0.80, 0.56, 0.18), Color(0.55, 0.12, 0.08)][j / 5 % 3], Bouwer.METAAL, false])
 		else:
 			uit["lampjes"].append([n.to_global(p), Huis.LAMPKLEUREN[j % 5], null])
 	# ster
@@ -76,7 +78,7 @@ static func kerstboom(n: Node3D, h: float, uit: Dictionary, rng: RandomNumberGen
 	for i in 10:
 		var r := (0.55 if i % 2 == 0 else 0.23) * s
 		ster.append(Vector2(sin(i * PI / 5) * r, cos(i * PI / 5) * r))
-	ballen.plaat(ster, 0.12, Vector3(0, 8.75 * s, 0.06), [Color(1.0, 0.85, 0.4), Bouwer.LICHT, false])
+	ballen.plaat(ster, 0.12, Vector3(0, 8.75 * s, 0.06), [Color(1.0, 0.80, 0.42), Bouwer.LICHT, false])
 	ballen.klaar(n)
 	if groot:
 		Huis.lamp(n, Vector3(0, 1.0, 3.6), Color(1.0, 0.75, 0.4), 2.0, 6.5)
@@ -108,10 +110,10 @@ static func _tak(top: Vector3, punt: Vector3, zij: Vector3, dik: float) -> Array
 
 static func orgel(n: Node3D, uit: Dictionary) -> Node3D:
 	var b := Bouwer.new()
-	var rood := [Color(0.78, 0.1, 0.08), 0, false]
-	b.blok(Vector3(3.0, 0.55, 1.3), Vector3(0, 0.95, 0), [Color(0.12, 0.35, 0.24), 0, false])
+	var rood := [Color(0.55, 0.11, 0.08), 0, false]
+	b.blok(Vector3(3.0, 0.55, 1.3), Vector3(0, 0.95, 0), [Color(0.13, 0.27, 0.21), 0, false])
 	b.blok(Vector3(2.8, 1.7, 0.9), Vector3(0, 2.05, -0.1), rood)
-	b.plaat(PackedVector2Array([Vector2(-1.6, 2.9), Vector2(1.6, 2.9), Vector2(1.2, 3.4), Vector2(0.5, 3.6), Vector2(0, 3.95), Vector2(-0.5, 3.6), Vector2(-1.2, 3.4)]), 0.95, Vector3(0, 0, 0.4), [Color(0.12, 0.35, 0.24), 0, false])
+	b.plaat(PackedVector2Array([Vector2(-1.6, 2.9), Vector2(1.6, 2.9), Vector2(1.2, 3.4), Vector2(0.5, 3.6), Vector2(0, 3.95), Vector2(-0.5, 3.6), Vector2(-1.2, 3.4)]), 0.95, Vector3(0, 0, 0.4), [Color(0.13, 0.27, 0.21), 0, false])
 	b.kussen(Vector3(3.0, 0.2, 0.9), Vector3(0, 3.45, -0.15), Bouwer.VERS, Vector3.ZERO, 0.09)
 	b.blok(Vector3(3.3, 0.12, 1.1), Vector3(0, 2.92, 0), Bouwer.GOUD)
 	b.blok(Vector3(3.2, 0.1, 1.4), Vector3(0, 1.25, 0), Bouwer.GOUD)
@@ -151,7 +153,7 @@ static func wiel(b: Bouwer, m: Vector3, r: float) -> void:
 
 static func pomp(n: Node3D) -> void:
 	var b := Bouwer.new()
-	var groen := [Color(0.1, 0.4, 0.3), Bouwer.METAAL, true]
+	var groen := [Color(0.13, 0.30, 0.25), Bouwer.METAAL, true]
 	b.blok(Vector3(1.5, 0.3, 1.5), Vector3(0, 0.15, 0), [Color(0.58, 0.58, 0.62), 0, true])
 	b.draai(PackedVector2Array([Vector2(0.36, 0.3), Vector2(0.36, 0.5), Vector2(0.24, 0.6), Vector2(0.22, 1.9), Vector2(0.34, 2.0), Vector2(0.34, 2.12), Vector2(0.12, 2.5), Vector2(0.0, 2.55)]), Vector3.ZERO, groen, 10)
 	b.bol(0.13, Vector3(0, 2.62, 0), Bouwer.GOUD)
@@ -178,9 +180,9 @@ static func sneeuwpop(n: Node3D) -> void:
 		b.bol(0.025, Vector3(-0.12 + i * 0.06, 2.04 + absf(i - 2) * 0.02, 0.35), Bouwer.ZWART)
 	b.cil(0.42, 0.42, 0.05, Vector3(0, 2.46, 0), Bouwer.ZWART, 14)
 	b.cil(0.27, 0.3, 0.5, Vector3(0, 2.48, 0), Bouwer.ZWART, 14)
-	b.cil(0.285, 0.285, 0.1, Vector3(0, 2.52, 0), [Color(0.85, 0.1, 0.1), 0, false], 14)
-	b.cil(0.33, 0.33, 0.15, Vector3(0, 1.88, 0), [Color(0.85, 0.1, 0.1), 0, false], 12)
-	b.blok(Vector3(0.16, 0.6, 0.06), Vector3(0.2, 1.6, 0.46), [Color(0.85, 0.1, 0.1), 0, false], Vector3(-0.1, 0, 0.1))
+	b.cil(0.285, 0.285, 0.1, Vector3(0, 2.52, 0), [Color(0.58, 0.10, 0.08), 0, false], 14)
+	b.cil(0.33, 0.33, 0.15, Vector3(0, 1.88, 0), [Color(0.58, 0.10, 0.08), 0, false], 12)
+	b.blok(Vector3(0.16, 0.6, 0.06), Vector3(0.2, 1.6, 0.46), [Color(0.58, 0.10, 0.08), 0, false], Vector3(-0.1, 0, 0.1))
 	for s: float in [-1.0, 1.0]:
 		b.balk(Vector3(s * 0.45, 1.6, 0), Vector3(s * 1.15, 2.0, 0.1), 0.035, Bouwer.HOUT)
 		b.balk(Vector3(s * 0.95, 1.88, 0.07), Vector3(s * 1.05, 2.15, 0.1), 0.025, Bouwer.HOUT)
@@ -214,7 +216,7 @@ static func koek_en_zopie(n: Node3D, uit: Dictionary) -> void:
 	var b := Bouwer.new()
 	for i in 12:
 		var a := i * TAU / 12
-		var k := Color(0.85, 0.1, 0.08) if i % 2 == 0 else Color(0.97, 0.95, 0.9)
+		var k := Color(0.60, 0.12, 0.09) if i % 2 == 0 else Color(0.84, 0.79, 0.69)
 		if not (i in [2, 3, 4]):                           # opening aan de voorkant
 			b.blok(Vector3(0.74, 1.9, 0.05), Vector3(cos(a) * 1.35, 0.95, sin(a) * 1.35), [k, 0, false], Vector3(0, PI / 2 - a, 0))
 		var p := [Vector3(cos(a - TAU / 24) * 1.75, 1.85, sin(a - TAU / 24) * 1.75), Vector3(cos(a + TAU / 24) * 1.75, 1.85, sin(a + TAU / 24) * 1.75), Vector3(0, 3.2, 0)]
@@ -232,7 +234,7 @@ static func koek_en_zopie(n: Node3D, uit: Dictionary) -> void:
 		b.cil(0.07, 0.08, 0.16, Vector3(0.1 + i * 0.2, 0.9, 1.2), Bouwer.WIT, 8)
 	b.balk(Vector3(0, 3.2, 0), Vector3(0, 4.7, 0), 0.04, Bouwer.HOUT)
 	for i in 3:
-		b.blok(Vector3(1.0, 0.2, 0.03), Vector3(0.52, 4.55 - i * 0.2, 0), [[Color(0.8, 0.08, 0.1), Color(0.97, 0.97, 0.97), Color(0.1, 0.25, 0.65)][i], 0, false])
+		b.blok(Vector3(1.0, 0.2, 0.03), Vector3(0.52, 4.55 - i * 0.2, 0), [[Color(0.62, 0.10, 0.09), Color(0.86, 0.84, 0.78), Color(0.13, 0.22, 0.42)][i], 0, false])
 	b.klaar(n)
 	Huis.lamp(n, Vector3(0, 1.6, 0.9), Color(1.0, 0.7, 0.35), 2.6, 4.5)
 	uit["rook"].append(n.to_global(Vector3(-0.45, 1.35, 1.15)))
@@ -269,8 +271,8 @@ static func lantaarn(n: Node3D, schaduw: bool) -> void:
 		b.balk(Vector3(cos(a) * 0.16, 3.08, sin(a) * 0.16), Vector3(cos(a) * 0.25, 3.58, sin(a) * 0.25), 0.018, Bouwer.ZWART)
 	# dennengroen met een rode strik
 	for i in 8:
-		b.bol(0.09, Vector3(cos(i * TAU / 8) * 0.13, 2.72, sin(i * TAU / 8) * 0.13), [Color(0.1, 0.4, 0.18), 0, false])
-	b.blok(Vector3(0.34, 0.14, 0.08), Vector3(0, 2.6, 0.17), [Color(0.85, 0.1, 0.1), 0, false])
+		b.bol(0.09, Vector3(cos(i * TAU / 8) * 0.13, 2.72, sin(i * TAU / 8) * 0.13), [Color(0.11, 0.25, 0.14), 0, false])
+	b.blok(Vector3(0.34, 0.14, 0.08), Vector3(0, 2.6, 0.17), [Color(0.58, 0.10, 0.08), 0, false])
 	var mi := b.klaar(n)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Huis.lamp(n, Vector3(0, 3.3, 0), Color(1.0, 0.74, 0.4), 3.4, 7.5, schaduw)
@@ -279,15 +281,14 @@ static func lantaarn(n: Node3D, schaduw: bool) -> void:
 ## Achtergrond: donkere sparren en een tweede rij daken.
 static func bos(n: Node3D, rng: RandomNumberGenerator) -> void:
 	var b := Bouwer.new()
-	for i in 95:
+	for i in 130:
 		var x := rng.randf_range(-46, 46)
 		var z := rng.randf_range(-34, -17)
 		var h := rng.randf_range(4.5, 8.5)
 		var y := heuvel(x, z) - 0.3
-		var k := Color(0.10, 0.20, 0.24).lerp(Color(0.13, 0.27, 0.25), rng.randf())
+		var k := Color(0.06, 0.10, 0.13).lerp(Color(0.10, 0.16, 0.16), rng.randf())
 		for l in 3:
-			b.cil(h * (0.27 - l * 0.06), 0.0, h * 0.5, Vector3(x, y + h * (0.12 + l * 0.22), z), [k, 0, true], 7)
-			b.cil(h * (0.2 - l * 0.045), 0.0, h * 0.37, Vector3(x, y + h * (0.27 + l * 0.22), z), Bouwer.VERS, 7)
+			b.cil(h * (0.27 - l * 0.06), 0.0, h * 0.5, Vector3(x, y + h * (0.12 + l * 0.22), z), [k, 8, true], 9)
 	b.klaar(n)
 
 
